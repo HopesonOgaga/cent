@@ -1,0 +1,63 @@
+
+@import url('https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:ital,wght@0,400;0,700;1,400&family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;1,400&display=swap');
+
+@import "tailwindcss";
+
+/* Tailwind v4 custom theme */
+@theme {
+  --color-cream: #e1dcc9;
+  --color-ink: #000000;
+  --color-brown: #654321;
+
+  --font-sans: "Atkinson Hyperlegible", sans-serif;
+  --font-serif: "Cormorant Garamond", serif;
+}
+
+@layer base {
+  html {
+    background-color: #000000;
+    color: #e1dcc9;
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+  }
+
+  body {
+    @apply font-sans text-xl leading-[1.6];
+  }
+
+  /* Visible cream focus ring on every interactive element. */
+  :focus-visible {
+    outline: 3px solid #e1dcc9;
+    outline-offset: 4px;
+    border-radius: 6px;
+  }
+
+  ::selection {
+    background-color: #e1dcc9;
+    color: #000000;
+  }
+}
+
+@layer components {
+  /* Small uppercase labels only — never sentences. */
+  .eyebrow {
+    @apply font-sans text-[0.9375rem] font-bold uppercase leading-snug tracking-[0.18em] text-cream;
+  }
+
+  .btn-primary {
+    @apply inline-flex min-h-[56px] items-center justify-center gap-3 rounded-full bg-cream px-8 text-lg font-bold text-ink transition-colors duration-300 hover:bg-cream/85;
+  }
+
+  .btn-outline {
+    @apply inline-flex min-h-[56px] items-center justify-center gap-3 rounded-full border-2 border-cream px-7 text-lg font-bold text-cream transition-colors duration-300 hover:bg-cream hover:text-ink;
+  }
+
+  .btn-text {
+    @apply inline-flex min-h-[48px] items-center gap-3 px-1 text-lg font-bold text-cream underline decoration-cream/40 decoration-2 underline-offset-[6px] transition-colors duration-300 hover:decoration-cream;
+  }
+
+  /* Pulls the red-background photo into the palette. */
+  .grade-brown {
+    filter: grayscale(1) sepia(0.35) contrast(1.08) brightness(0.78);
+  }
+}
