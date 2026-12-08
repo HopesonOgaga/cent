@@ -1,6 +1,6 @@
 import { useEffect } from "react";
 import { createBrowserRouter, Outlet, useLocation } from "react-router-dom";
-import Index from "./index";
+import Landing from "./Landing";
 
 
 function ScrollToTopLayout() {
@@ -20,7 +20,7 @@ export const router = createBrowserRouter([
     children: [
       {
         path: "/",
-        element: <Index></Index>,
+        element: <Landing></Landing>,
       },
     ],
   },

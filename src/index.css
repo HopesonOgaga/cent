@@ -1,22 +1,25 @@
-
-@import url('https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:ital,wght@0,400;0,700;1,400&family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;1,400&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:ital,wght@0,400;0,700;1,400&family=Inter+Tight:wght@500;600;700&family=JetBrains+Mono:wght@400;500&display=swap');
 
 @import "tailwindcss";
 
-/* Tailwind v4 custom theme */
+/* Tailwind v4 theme. The palette is strict: every default colour is cleared,
+   so only white, milk and ink (plus their opacity variants) exist. */
 @theme {
-  --color-cream: #e1dcc9;
-  --color-ink: #000000;
-  --color-brown: #654321;
+  --color-*: initial;
+  --color-white: #ffffff;
+  --color-milk: #f7f3ea;
+  --color-ink: #0e0e0c;
 
-  --font-sans: "Atkinson Hyperlegible", sans-serif;
-  --font-serif: "Cormorant Garamond", serif;
+  --font-*: initial;
+  --font-sans: "Atkinson Hyperlegible", ui-sans-serif, system-ui, sans-serif;
+  --font-display: "Inter Tight", "Atkinson Hyperlegible", ui-sans-serif, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, monospace;
 }
 
 @layer base {
   html {
-    background-color: #000000;
-    color: #e1dcc9;
+    background-color: #ffffff;
+    color: #0e0e0c;
     -webkit-font-smoothing: antialiased;
     text-rendering: optimizeLegibility;
   }
@@ -25,39 +28,91 @@
     @apply font-sans text-xl leading-[1.6];
   }
 
-  /* Visible cream focus ring on every interactive element. */
+  /* Visible ink focus ring on every interactive element. */
   :focus-visible {
-    outline: 3px solid #e1dcc9;
+    outline: 3px solid #0e0e0c;
     outline-offset: 4px;
     border-radius: 6px;
   }
 
+  /* On dark surfaces the ring flips to milk. */
+  .on-dark :focus-visible {
+    outline-color: #f7f3ea;
+  }
+
   ::selection {
-    background-color: #e1dcc9;
-    color: #000000;
+    background-color: #0e0e0c;
+    color: #ffffff;
   }
 }
 
 @layer components {
-  /* Small uppercase labels only — never sentences. */
-  .eyebrow {
-    @apply font-sans text-[0.9375rem] font-bold uppercase leading-snug tracking-[0.18em] text-cream;
+  /* Small uppercase mono labels only, never sentences. */
+  .label {
+    @apply font-mono text-[0.8125rem] font-medium uppercase leading-snug tracking-[0.16em];
+  }
+
+  .display {
+    @apply font-display font-semibold tracking-[-0.035em];
   }
 
   .btn-primary {
-    @apply inline-flex min-h-[56px] items-center justify-center gap-3 rounded-full bg-cream px-8 text-lg font-bold text-ink transition-colors duration-300 hover:bg-cream/85;
+    @apply inline-flex min-h-14 items-center justify-center gap-3 rounded-full bg-ink px-8 py-3 text-center text-lg font-bold leading-tight text-white transition-[background-color,transform] duration-300 hover:bg-ink/85 active:scale-[0.98];
   }
 
-  .btn-outline {
-    @apply inline-flex min-h-[56px] items-center justify-center gap-3 rounded-full border-2 border-cream px-7 text-lg font-bold text-cream transition-colors duration-300 hover:bg-cream hover:text-ink;
+  .btn-secondary {
+    @apply inline-flex min-h-14 items-center justify-center gap-3 rounded-full border border-ink/25 bg-white/60 px-7 text-lg font-bold text-ink backdrop-blur transition-colors duration-300 hover:border-ink;
   }
 
   .btn-text {
-    @apply inline-flex min-h-[48px] items-center gap-3 px-1 text-lg font-bold text-cream underline decoration-cream/40 decoration-2 underline-offset-[6px] transition-colors duration-300 hover:decoration-cream;
+    @apply inline-flex min-h-12 items-center gap-3 px-1 text-lg font-bold underline decoration-current/35 decoration-2 underline-offset-[6px] transition-colors duration-300 hover:decoration-current;
   }
 
-  /* Pulls the red-background photo into the palette. */
-  .grade-brown {
-    filter: grayscale(1) sepia(0.35) contrast(1.08) brightness(0.78);
+  /* Milk glass panel: AAA ink text stays readable over photos and video. */
+  .glass {
+    @apply border border-ink/10 bg-milk/85 shadow-[0_10px_40px_-12px_rgb(14_14_12/0.25)] backdrop-blur-xl;
+  }
+
+  .glass-dark {
+    @apply border border-milk/15 bg-ink/60 backdrop-blur-xl;
+  }
+
+  /* horse1.jpg has a red background: take it fully monochrome. */
+  .grade-mono {
+    filter: grayscale(1) contrast(1.1);
+  }
+
+  /* Two Paths: a soft ink glow on the border that follows the pointer. */
+  .glow-card {
+    position: relative;
+    isolation: isolate;
+  }
+  .glow-card::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    padding: 1.5px;
+    background: radial-gradient(
+      260px circle at var(--mx, 50%) var(--my, 0%),
+      rgb(14 14 12 / 0.55),
+      rgb(14 14 12 / 0) 70%
+    );
+    -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+    mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+    -webkit-mask-composite: xor;
+    mask-composite: exclude;
+    opacity: var(--glow, 0);
+    transition: opacity 400ms ease;
+    pointer-events: none;
+    z-index: 1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    scroll-behavior: auto !important;
   }
 }

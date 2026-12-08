@@ -1,12 +1,21 @@
 /**
  * All landing-page copy lives here so it can be edited without touching
- * the components. Figures in `strength.stats` are placeholders — replace
- * them with real, verifiable numbers before going live.
+ * the components.
+ *
+ * PLACEHOLDERS: every number in `strength.stats`, the phone number, the
+ * hero chip figures and the footer disclaimer are invented. Replace them
+ * with real, verifiable figures before going live.
  */
 
 export interface Cta {
   label: string;
   href: string;
+}
+
+export interface NavLink {
+  label: string;
+  /** Section id this link scrolls to (without the #). */
+  target: string;
 }
 
 export interface MediaImage {
@@ -17,12 +26,15 @@ export interface MediaImage {
 export interface FeatureImage extends MediaImage {
   /** CSS object-position, used to crop the same photo in different ways. */
   objectPosition: string;
-  /** Grade a palette-breaking photo (e.g. the red background) toward #1f150c. */
+  /** Grade a palette-breaking photo (the red background) to monochrome. */
   graded?: boolean;
 }
 
 export type TrustIcon = 'lock' | 'bell' | 'phone';
 export type PathIcon = 'compass' | 'glasses';
+/** Which HTML/CSS phone-UI snippet a feature panel shows. */
+export type FeatureMock = 'spending' | 'bill' | 'savings' | 'textSize' | 'lesson';
+export type SocialIcon = 'facebook' | 'instagram' | 'youtube' | 'linkedin';
 
 export interface TrustPoint {
   icon: TrustIcon;
@@ -35,6 +47,8 @@ export interface Stat {
   prefix?: string;
   suffix?: string;
   label: string;
+  /** True until a real, verified figure replaces it. */
+  placeholder: boolean;
 }
 
 export interface Feature {
@@ -42,6 +56,7 @@ export interface Feature {
   title: string;
   body: string;
   image: FeatureImage;
+  mock: FeatureMock;
 }
 
 export interface AudiencePath {
@@ -53,41 +68,102 @@ export interface AudiencePath {
   cta: Cta;
 }
 
+export interface FaqItem {
+  id: string;
+  question: string;
+  answer: string;
+}
+
+export interface HeroChip {
+  id: string;
+  label: string;
+  value: string;
+}
+
+export interface FooterColumn {
+  title: string;
+  links: readonly Cta[];
+}
+
+export interface SocialLink {
+  icon: SocialIcon;
+  label: string;
+  href: string;
+}
+
 export const brand = {
   name: 'Steadfast',
+  /* PLACEHOLDER: replace with the real support line. */
   supportPhoneDisplay: '1-800-555-0123',
   supportPhoneHref: 'tel:+18005550123',
   supportHours: 'Lines open 8am to 8pm, every day.',
 } as const;
 
 export const media = {
-  hero: '/images/horse.jpg',
+  hero: '/images/horse3.jpg',
   strength: '/images/horse.jpg',
   redHorse: '/images/horse1.jpg',
   mane: '/images/horseb.jpg',
   herdVideo: '/videos/horsevid.mp4',
-  herdPoster: '/images/horseb.jpg',
+  herdPoster: '/images/horsevid-poster.jpg',
   droneVideo: '/videos/horsevid1.mp4',
-  dronePoster: '/images/horseb.jpg',
+  dronePoster: '/images/horsevid1-poster.jpg',
 } as const;
+
+const navLinks: readonly NavLink[] = [
+  { label: 'How it works', target: 'how-it-works' },
+  { label: 'Security', target: 'security' },
+  { label: 'Pricing', target: 'pricing' },
+  { label: 'Help', target: 'help' },
+];
+
+export const nav = {
+  links: navLinks,
+  login: { label: 'Log in', href: '#login' } satisfies Cta,
+  cta: { label: 'Get started', href: '#get-started' } satisfies Cta,
+  skip: 'Skip to content',
+  menuOpen: 'Open menu',
+  menuClose: 'Close menu',
+  menuHelp: 'Need a hand? Call us.',
+} as const;
+
+const heroChips: readonly HeroChip[] = [
+  { id: 'bills', label: 'Bills paid', value: 'All 4 on time ✓' },
+  { id: 'saved', label: 'Saved this month', value: '$214' },
+  { id: 'fraud', label: 'Fraud check', value: 'All clear' },
+];
 
 export const hero = {
   eyebrow: 'Everyday money, made calm',
-  headline: 'Money, held steady.',
-  subheading:
-    'Budgeting, saving and bills in one calm place — with a real person a phone call away.',
+  /* "\n" marks the line breaks for the line-by-line reveal. */
+  headline: 'Money,\nheld steady.',
+  subheading: 'Budgeting, saving and bills in one calm place. A real person is always a phone call away.',
   primaryCta: { label: "Get started — it's free", href: '#get-started' } satisfies Cta,
   secondaryCta: { label: 'See how it works', href: '#how-it-works' } satisfies Cta,
   scrollLabel: 'Scroll to explore',
-  imageAlt:
-    "A black horse's head emerging from total darkness, one amber eye catching the light.",
+  imageAlt: "A black horse's head emerging from total darkness, one amber eye catching the light.",
+  chips: heroChips,
+} as const;
+
+export const ticker = {
+  label: 'What you can count on',
+  items: [
+    'Bank-level encryption',
+    'Real people on the phone',
+    'No hidden fees',
+    'Free to start',
+    'Fraud alerts by text',
+    'Large text, any time',
+  ],
+  pause: 'Pause the moving text',
+  play: 'Play the moving text',
 } as const;
 
 export const reassurance = {
   label: "You're not alone",
   heading: 'A herd moves together.',
   message:
-    'Horses never cross open ground alone. Neither should you. Every member has a real team behind them — people who answer the phone, explain things plainly and help you decide. Help is always close.',
+    'Horses never cross open ground alone. Neither should you. Every member has a real team behind them: people who answer the phone, explain things plainly and help you decide. Help is always close.',
   videoLabel: 'A herd of horses galloping across a dusty plain at dawn',
 } as const;
 
@@ -109,21 +185,21 @@ const trustPoints: readonly TrustPoint[] = [
   },
 ];
 
+/* PLACEHOLDER FIGURES: replace with real, verifiable numbers. */
 const stats: readonly Stat[] = [
-  { value: 48000, suffix: '+', label: 'Members helped to feel in control' },
-  { value: 640, prefix: '$', label: 'Average saved in the first year' },
-  { value: 90, suffix: ' sec', label: 'Average wait to reach a real person' },
+  { value: 48000, suffix: '+', label: 'Members helped to feel in control', placeholder: true },
+  { value: 640, prefix: '$', label: 'Average saved in the first year', placeholder: true },
+  { value: 90, suffix: ' sec', label: 'Average wait to reach a real person', placeholder: true },
 ];
 
 export const strength = {
   label: 'Built strong, kept safe',
   heading: "Strength you don't have to think about.",
   intro:
-    "Your money is protected the way a bank protects it. If something looks wrong, we tell you straight away — and a person is there to sort it out with you.",
-  imageAlt:
-    'A black horse rearing up over a low fire, smoke curling around its legs.',
+    'Your money is protected the way a bank protects it. If something looks wrong, we tell you straight away. Then a person sorts it out with you.',
+  imageAlt: 'A black horse rearing up over a low fire, smoke curling around its legs.',
   trust: trustPoints,
-  stats: stats,
+  stats,
 } as const;
 
 const featureItems: readonly Feature[] = [
@@ -136,6 +212,7 @@ const featureItems: readonly Feature[] = [
       alt: "A black horse's chest and flowing mane, lit softly from the side.",
       objectPosition: '50% 40%',
     },
+    mock: 'spending',
   },
   {
     number: '02',
@@ -147,6 +224,7 @@ const featureItems: readonly Feature[] = [
       objectPosition: '50% 50%',
       graded: true,
     },
+    mock: 'bill',
   },
   {
     number: '03',
@@ -155,8 +233,9 @@ const featureItems: readonly Feature[] = [
     image: {
       src: media.hero,
       alt: "Close view of a black horse's eye, glowing amber in the dark.",
-      objectPosition: '62% 38%',
+      objectPosition: '45% 32%',
     },
+    mock: 'savings',
   },
   {
     number: '04',
@@ -165,26 +244,27 @@ const featureItems: readonly Feature[] = [
     image: {
       src: media.hero,
       alt: "The curve of a black horse's muzzle against a dark background.",
-      objectPosition: '38% 80%',
+      objectPosition: '20% 68%',
     },
+    mock: 'textSize',
   },
   {
     number: '05',
     title: 'Learn as you go',
-    body: 'Short, friendly money lessons — two minutes each — appear when they are useful. No tests, no judgement.',
+    body: 'Short, friendly money lessons, two minutes each, appear when they are useful. No tests, no judgement.',
     image: {
       src: media.mane,
       alt: "Strands of a horse's mane catching the light.",
-      objectPosition: '80% 20%',
+      objectPosition: '80% 30%',
     },
+    mock: 'lesson',
   },
 ];
 
 export const features = {
   label: 'Simple by design',
   heading: 'Five things, done well.',
-  intro:
-    'No clutter. No jargon. Each part of Steadfast does one job, and does it clearly.',
+  intro: 'No clutter. No jargon. Each part of Steadfast does one job, and does it clearly.',
   items: featureItems,
 } as const;
 
@@ -192,7 +272,7 @@ export const freedom = {
   label: 'Room to run',
   headlineLeft: 'Room',
   headlineRight: 'to run.',
-  body: "Whether you're paying your first rent or enjoying your retirement, Steadfast keeps your money at a steady pace — so you can get on with living.",
+  body: "Whether you're paying your first rent or enjoying your retirement, Steadfast keeps your money at a steady pace. So you can get on with living.",
   videoLabel: 'Grey, white and paint horses running over dark wet grass, seen from above',
 } as const;
 
@@ -229,9 +309,113 @@ export const paths = {
   items: pathItems,
 } as const;
 
+const faqItems: readonly FaqItem[] = [
+  {
+    id: 'safe',
+    question: 'Is my money safe?',
+    answer:
+      'Yes. Your details are protected with bank-level encryption, and we watch for unusual payments around the clock. If something looks wrong, we message you before it goes through.',
+  },
+  {
+    id: 'person',
+    question: 'Can I talk to a real person?',
+    answer: `Always. Call ${brand.supportPhoneDisplay}, 8am to 8pm, every day. A trained member of our team will answer, not a recording.`,
+  },
+  {
+    id: 'free',
+    question: 'Is it really free?',
+    answer:
+      'Yes. Budgeting, bill reminders, saving and support by phone are free. There are no hidden fees, and you can stop any time.',
+  },
+  {
+    id: 'tech',
+    question: "What if I'm not good with technology?",
+    answer:
+      'That is exactly who we built it for. Easy mode gives you large text and fewer buttons, and we can walk you through setup on the phone.',
+  },
+  {
+    id: 'family',
+    question: 'Can my family help me?',
+    answer:
+      'Yes. You can invite someone you trust to see your account or get bill reminders too. You choose what they can see, and you can change it any time.',
+  },
+];
+
+export const faq = {
+  label: 'Plain answers',
+  heading: 'Questions people ask us.',
+  items: faqItems,
+} as const;
+
 export const closing = {
-  heading: 'Steady money starts today.',
+  label: 'Free to start',
+  heading: 'Steady money\nstarts today.',
   support: "It's free to start and you can stop any time. No pressure, ever.",
+  pricingNote: 'Free to start · No monthly fee · No hidden charges',
   primaryCta: { label: "Get started — it's free", href: '#get-started' } satisfies Cta,
   secondaryLabel: 'Talk to a real person',
+} as const;
+
+const footerColumns: readonly FooterColumn[] = [
+  {
+    title: 'Product',
+    links: [
+      { label: 'How it works', href: '#how-it-works' },
+      { label: 'Easy mode', href: '#how-it-works' },
+      { label: 'Bill reminders', href: '#how-it-works' },
+      { label: 'Pricing', href: '#pricing' },
+    ],
+  },
+  {
+    title: 'Help',
+    links: [
+      { label: 'Questions', href: '#help' },
+      { label: 'Call us', href: brand.supportPhoneHref },
+      { label: 'Setting up', href: '#help' },
+      { label: 'Report fraud', href: '#help' },
+    ],
+  },
+  {
+    title: 'Company',
+    links: [
+      { label: 'About us', href: '#about' },
+      { label: 'Careers', href: '#careers' },
+      { label: 'Press', href: '#press' },
+    ],
+  },
+  {
+    title: 'Legal',
+    links: [
+      { label: 'Privacy', href: '#privacy' },
+      { label: 'Terms', href: '#terms' },
+      { label: 'Accessibility', href: '#accessibility' },
+      { label: 'Cookies', href: '#cookies' },
+    ],
+  },
+];
+
+const socialLinks: readonly SocialLink[] = [
+  { icon: 'facebook', label: 'Steadfast on Facebook', href: '#facebook' },
+  { icon: 'instagram', label: 'Steadfast on Instagram', href: '#instagram' },
+  { icon: 'youtube', label: 'Steadfast on YouTube', href: '#youtube' },
+  { icon: 'linkedin', label: 'Steadfast on LinkedIn', href: '#linkedin' },
+];
+
+export const footer = {
+  newsletterHeading: 'Get money tips by email',
+  newsletterIntro: 'One short, useful email a month. No spam. Unsubscribe in one click.',
+  emailLabel: 'Your email address',
+  submitLabel: 'Sign me up',
+  thanks: "Thank you. Your first tip is on its way.",
+  invalid: 'Please enter an email address, like name@example.com.',
+  columns: footerColumns,
+  socials: socialLinks,
+  stores: [
+    { label: 'Download on the', store: 'App Store', href: '#app-store' },
+    { label: 'Get it on', store: 'Google Play', href: '#google-play' },
+  ],
+  backToTop: 'Back to top',
+  /* PLACEHOLDER: replace with the real regulatory wording. */
+  disclaimer:
+    'Steadfast is a financial technology company, not a bank. Banking services are provided by our partner bank, Member FDIC. Placeholder text: replace with your regulatory disclosure.',
 } as const;

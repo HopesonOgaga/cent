@@ -19,8 +19,8 @@ export function ClosingCTA() {
               defaults: { ease: EASE.out },
               scrollTrigger: { trigger: root.current, start: 'top 65%' },
             })
-            .from('.split-word', { yPercent: 110, duration: 1.3, stagger: 0.1 })
-            .from('[data-closing-fade]', { opacity: 0, y: 24, duration: 1, stagger: 0.15 }, 0.6);
+            .from('.split-line', { yPercent: 110, duration: 1.3, stagger: 0.14, ease: EASE.expo })
+            .from('[data-closing-fade]', { opacity: 0, y: 24, duration: 1, stagger: 0.12 }, 0.5);
         },
         root,
       );
@@ -32,31 +32,42 @@ export function ClosingCTA() {
   return (
     <section
       ref={root}
-      id="get-started"
+      id="pricing"
       aria-labelledby="closing-heading"
-      className="relative bg-gradient-to-b from-ink to-brown pb-48 pt-36 md:pb-56 md:pt-48"
+      className="relative overflow-hidden border-t border-ink/10 bg-milk/80 py-32 md:py-48"
     >
-      <div className="mx-auto max-w-6xl px-6 text-center md:px-10">
+      <div className="mx-auto max-w-6xl px-5 text-center md:px-10">
+        <p data-closing-fade className="label mb-6">
+          {closing.label}
+        </p>
         <SplitText
           as="h2"
           id="closing-heading"
+          by="lines"
           text={closing.heading}
-          className="font-display text-[clamp(3.25rem,10vw,9rem)] font-medium leading-[0.92]"
+          className="display text-[clamp(3.25rem,10vw,9.5rem)] leading-[0.92]"
         />
-        <p data-closing-fade className="mx-auto mt-8 max-w-[44ch] text-xl leading-[1.6] md:text-2xl">
+        <p data-closing-fade className="mx-auto mt-8 max-w-[42ch] text-xl leading-[1.6] md:text-2xl">
           {closing.support}
         </p>
+        <p data-closing-fade className="mt-5 font-mono text-sm uppercase tracking-[0.14em]">
+          {closing.pricingNote}
+        </p>
 
-        <div data-closing-fade className="mt-12 flex flex-col items-center justify-center gap-6 sm:flex-row sm:gap-10">
-          <a href={closing.primaryCta.href} className="btn-primary min-h-[64px] px-10 text-xl">
+        <div
+          id="get-started"
+          data-closing-fade
+          className="mt-12 flex flex-col items-center justify-center gap-6 sm:flex-row sm:gap-10"
+        >
+          <a href={closing.primaryCta.href} className="btn-primary min-h-16 px-10 text-xl">
             {closing.primaryCta.label}
             <ArrowRight aria-hidden="true" className="h-6 w-6" />
           </a>
           <a href={brand.supportPhoneHref} className="btn-text text-xl">
-            <Phone aria-hidden="true" className="h-6 w-6" />
+            <Phone aria-hidden="true" className="h-6 w-6" strokeWidth={1.6} />
             <span>
               {closing.secondaryLabel}
-              <span className="ml-2 whitespace-nowrap">{brand.supportPhoneDisplay}</span>
+              <span className="ml-2 whitespace-nowrap font-mono">{brand.supportPhoneDisplay}</span>
             </span>
           </a>
         </div>

@@ -13,8 +13,8 @@ function readMode(): MotionMode {
 
 /**
  * React-side view of the same breakpoints gsap.matchMedia uses.
- * Used for things GSAP doesn't own: video autoplay, particle counts,
- * and whether to show a play/pause control.
+ * Mobile and desktop both animate; this only tunes things GSAP doesn't
+ * own, such as the star count and device pixel ratio.
  */
 export function useMotionMode(): MotionMode {
   const [mode, setMode] = useState<MotionMode>(readMode);

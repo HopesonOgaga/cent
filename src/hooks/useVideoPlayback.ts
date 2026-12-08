@@ -17,12 +17,13 @@ export function useVideoPlayback(ref: RefObject<HTMLVideoElement | null>): Video
   useEffect(() => {
     const video = ref.current;
     if (!video) return;
-    video.muted = true; // property, so autoplay policies are satisfied
+    video.muted = true; // set the property too, so autoplay policies are satisfied
 
     const onPlay = (): void => setIsPlaying(true);
     const onPause = (): void => setIsPlaying(false);
     video.addEventListener('play', onPlay);
     video.addEventListener('pause', onPause);
+    setIsPlaying(!video.paused);
     return () => {
       video.removeEventListener('play', onPlay);
       video.removeEventListener('pause', onPause);
@@ -33,7 +34,7 @@ export function useVideoPlayback(ref: RefObject<HTMLVideoElement | null>): Video
     const video = ref.current;
     if (!video) return;
     video.play().catch(() => {
-      /* Autoplay refused — the poster and play button stay visible. */
+      /* Autoplay refused: the poster and play button stay visible. */
     });
   }, [ref]);
 
@@ -58,38 +59,4 @@ export function useVideoPlayback(ref: RefObject<HTMLVideoElement | null>): Video
   }, [ref, play]);
 
   return { isPlaying, toggle, playIfAllowed, pause };
-}
-
-/**
- * Pauses the video whenever it leaves the viewport, and plays it on
- * entry when `canAutoplay()` says so.
- */
-export function useInViewPlayback(
-  ref: RefObject<HTMLVideoElement | null>,
-  playback: Pick<VideoPlayback, 'playIfAllowed' | 'pause'>,
-  canAutoplay: () => boolean,
-  threshold = 0.35,
-): void {
-  const canAutoplayRef = useRef(canAutoplay);
-  useEffect(() => {
-    canAutoplayRef.current = canAutoplay;
-  });
-
-  const { playIfAllowed, pause } = playback;
-
-  useEffect(() => {
-    const video = ref.current;
-    if (!video) return;
-
-    const observer = new IntersectionObserver(
-      ([entry]) => {
-        if (!entry) return;
-        if (!entry.isIntersecting) pause();
-        else if (canAutoplayRef.current()) playIfAllowed();
-      },
-      { threshold },
-    );
-    observer.observe(video);
-    return () => observer.disconnect();
-  }, [ref, playIfAllowed, pause, threshold]);
 }
