@@ -36,7 +36,7 @@ export function ClosingCTA() {
       aria-labelledby="closing-heading"
       className="relative overflow-hidden border-t border-ink/10 bg-milk/80 py-32 md:py-48"
     >
-      <div className="mx-auto max-w-6xl px-5 text-center md:px-10">
+      <div className="relative z-10 mx-auto max-w-6xl px-5 text-center md:px-10">
         <p data-closing-fade className="label mb-6">
           {closing.label}
         </p>
@@ -52,6 +52,9 @@ export function ClosingCTA() {
         </p>
         <p data-closing-fade className="mt-5 font-mono text-sm uppercase tracking-[0.14em]">
           {closing.pricingNote}
+        </p>
+        <p data-closing-fade className="mx-auto mt-6 max-w-[46ch] text-lg leading-[1.6]">
+          {closing.riskNote}
         </p>
 
         <div

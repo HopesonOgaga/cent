@@ -2,8 +2,12 @@
  * All landing-page copy lives here so it can be edited without touching
  * the components.
  *
- * PLACEHOLDERS: every number in `strength.stats`, the phone number, the
- * hero chip figures and the footer disclaimer are invented. Replace them
+ * Voice: crypto, made calm and simple. Plain English, every crypto term
+ * explained the first time it appears, no hype, no price predictions,
+ * no promised returns.
+ *
+ * PLACEHOLDERS: every number in `strength.stats`, the sample coin prices,
+ * the phone number and the footer disclaimer are invented. Replace them
  * with real, verifiable figures before going live.
  */
 
@@ -30,10 +34,10 @@ export interface FeatureImage extends MediaImage {
   graded?: boolean;
 }
 
-export type TrustIcon = 'lock' | 'bell' | 'phone';
+export type TrustIcon = 'lock' | 'vault' | 'shield' | 'phone';
 export type PathIcon = 'compass' | 'glasses';
 /** Which HTML/CSS phone-UI snippet a feature panel shows. */
-export type FeatureMock = 'spending' | 'bill' | 'savings' | 'textSize' | 'lesson';
+export type FeatureMock = 'buy' | 'send' | 'alert' | 'recurring' | 'lesson';
 export type SocialIcon = 'facebook' | 'instagram' | 'youtube' | 'linkedin';
 
 export interface TrustPoint {
@@ -91,12 +95,32 @@ export interface SocialLink {
   href: string;
 }
 
+/** A coin in the price strip. */
+export interface CoinSeed {
+  symbol: string;
+  name: string;
+  /** US dollars. */
+  price: number;
+  /** Percent change over 24 hours, e.g. -1.2. */
+  change24h: number;
+}
+
+/** One block of the blockchain thread: a section of the page. */
+export interface ChainBlock {
+  /** CSS selector of the section this block confirms on. */
+  target: string;
+  label: string;
+}
+
 export const brand = {
   name: 'Steadfast',
   /* PLACEHOLDER: replace with the real support line. */
   supportPhoneDisplay: '1-800-555-0123',
   supportPhoneHref: 'tel:+18005550123',
   supportHours: 'Lines open 8am to 8pm, every day.',
+  /* PLACEHOLDER: replace with the real support inbox and email domain. */
+  supportEmail: 'help@steadfast.com',
+  officialDomain: 'steadfast.com',
 } as const;
 
 export const media = {
@@ -117,12 +141,9 @@ export const media = {
 const navLinks: readonly NavLink[] = [
   { label: 'How it works', target: '#' },
   { label: 'Security', target: '#' },
-  { label: 'Pricing', target: '#' },
+  { label: 'Prices', target: '#' },
   { label: 'Help', target: '#' },
 ];
-// Your second list (was a syntax error after the array above):
-// { label: 'buy', target: '#' }, { label: 'sell', target: '#' },
-// { label: 'prices', target: '#' }, { label: 'company', target: '#' },
 
 export const nav = {
   links: navLinks,
@@ -134,31 +155,58 @@ export const nav = {
   menuHelp: 'Need a hand? Call us.',
 } as const;
 
+/* Not shown at the moment (commented out in Hero). */
 const heroChips: readonly HeroChip[] = [
-  { id: 'bills', label: 'Bills paid', value: 'All 4 on time ✓' },
-  { id: 'saved', label: 'Saved this month', value: '$214' },
-  { id: 'fraud', label: 'Fraud check', value: 'All clear' },
+  { id: 'wallet', label: 'Your wallet', value: 'Protected ✓' },
+  { id: 'weekly', label: 'Weekly buy', value: '$25 of Bitcoin' },
+  { id: 'check', label: 'Address check', value: 'All clear' },
 ];
 
 export const hero = {
-  /* "\n" marks the line breaks for the line-by-line reveal. */
-  headline: 'One account for everything crypto.',subheading: 'Buy, sell, trade and send crypto from one place, paying the way you already do.',
-  // primaryCta: { label: "Get started — it's free", href: '#get-started' } satisfies Cta,
-  // secondaryCta: { label: 'See how it works', href: '#how-it-works' } satisfies Cta,
+  /* "\n" marks the line breaks for the line-by-line reveal. The last line decodes. */
+  headline: 'One account for everything crypto.',
+  subheading: 'Buy, hold and send crypto in a few simple steps — with real people ready to help.',
+  primaryCta: { label: "Get started — it's free", href: '/signup' } satisfies Cta,
+  secondaryCta: { label: 'See how it works', href: '#how-it-works' } satisfies Cta,
   scrollLabel: 'Scroll to explore',
   imageAlt: "A black horse's head emerging from total darkness, one amber eye catching the light.",
   videoLabel: 'A herd of horses galloping across a dusty plain at dawn',
   chips: heroChips,
 } as const;
 
+/* PLACEHOLDER PRICES: sample figures until services/prices.ts calls a real API. */
+const coinSeeds: readonly CoinSeed[] = [
+  { symbol: 'BTC', name: 'Bitcoin', price: 67420.15, change24h: 1.24 },
+  { symbol: 'ETH', name: 'Ethereum', price: 3285.4, change24h: -0.82 },
+  { symbol: 'SOL', name: 'Solana', price: 152.36, change24h: 2.05 },
+  { symbol: 'USDT', name: 'Tether', price: 1.0, change24h: 0.01 },
+  { symbol: 'USDC', name: 'USD Coin', price: 1.0, change24h: 0.0 },
+  { symbol: 'XRP', name: 'XRP', price: 0.5241, change24h: -1.37 },
+  { symbol: 'ADA', name: 'Cardano', price: 0.4518, change24h: 0.66 },
+  { symbol: 'DOGE', name: 'Dogecoin', price: 0.1532, change24h: -2.1 },
+];
+
+export const priceTicker = {
+  label: 'Crypto prices',
+  /* Remove "Sample prices" once real prices are wired up in services/prices.ts. */
+  sampleNote: 'Sample prices',
+  coins: coinSeeds,
+  /** How often prices refresh, in milliseconds. */
+  refreshMs: 4000,
+  up: 'up',
+  down: 'down',
+  pause: 'Pause the moving prices',
+  play: 'Play the moving prices',
+} as const;
+
 export const ticker = {
   label: 'What you can count on',
   items: [
-    'Bank-level encryption',
+    'Encryption and 2FA',
+    'Most funds kept offline',
     'Real people on the phone',
-    'No hidden fees',
-    'Free to start',
-    'Fraud alerts by text',
+    'Scam warnings built in',
+    'Every fee shown upfront',
     'Large text, any time',
   ],
   pause: 'Pause the moving text',
@@ -169,20 +217,25 @@ export const reassurance = {
   label: "You're not alone",
   heading: 'A herd moves together.',
   message:
-    'Horses never cross open ground alone. Neither should you. Every member has a real team behind them: people who answer the phone, explain things plainly and help you decide. Help is always close.',
+    "Horses never cross open ground alone, and you don't have to step into crypto alone either. Thousands of people are learning alongside you, and a real team guides every step: people who answer the phone, explain things plainly and never rush you.",
   videoLabel: 'A herd of horses galloping across a dusty plain at dawn',
 } as const;
 
 const trustPoints: readonly TrustPoint[] = [
   {
     icon: 'lock',
-    title: 'Bank-level encryption',
-    body: 'Your details are locked and scrambled, so only you can see them.',
+    title: 'Encryption and 2FA',
+    body: 'Your account is locked with strong encryption and 2FA — a second check, like a code on your phone, before anyone can sign in.',
   },
   {
-    icon: 'bell',
-    title: 'Fraud alerts',
-    body: 'If a payment looks unusual, we message you before it goes through.',
+    icon: 'vault',
+    title: 'Most funds in cold storage',
+    body: "Most of the crypto we hold is kept offline in cold storage — away from the internet, where hackers can't reach it.",
+  },
+  {
+    icon: 'shield',
+    title: 'Scam warnings before you send',
+    body: 'If a transfer looks risky, we pause and tell you why before anything leaves your wallet.',
   },
   {
     icon: 'phone',
@@ -193,71 +246,81 @@ const trustPoints: readonly TrustPoint[] = [
 
 /* PLACEHOLDER FIGURES: replace with real, verifiable numbers. */
 const stats: readonly Stat[] = [
-  { value: 48000, suffix: '+', label: 'Members helped to feel in control', placeholder: true },
-  { value: 640, prefix: '$', label: 'Average saved in the first year', placeholder: true },
-  { value: 90, suffix: ' sec', label: 'Average wait to reach a real person', placeholder: true },
+  { value: 70, suffix: '+', label: 'Coins you can buy, hold and send', placeholder: true },
+  { value: 120, suffix: '+', label: 'Countries where members use Steadfast', placeholder: true },
+  { value: 4800, suffix: '+', label: 'Members taking their first steps with us', placeholder: true },
+  { value: 4, suffix: ' min', label: 'Average wait for a reply from a real person', placeholder: true },
 ];
 
 export const strength = {
   label: 'Built strong, kept safe',
   heading: "Strength you don't have to think about.",
   intro:
-    'Your money is protected the way a bank protects it. If something looks wrong, we tell you straight away. Then a person sorts it out with you.',
+    'Your crypto sits in a built-in wallet — your secure place to keep crypto. We guard it in layers, warn you before risky moves, and a real person is always there to help.',
   imageAlt: 'A black horse rearing up over a low fire, smoke curling around its legs.',
   trust: trustPoints,
   stats,
 } as const;
 
+export const chart = {
+  label: 'One simple view',
+  title: 'Track your crypto in one simple view.',
+  body: 'See everything you hold in one calm chart. No flashing numbers, no noise.',
+  valueLabel: 'Example balance',
+  value: '$1,240.00',
+  note: 'Illustration only. Not real data or a prediction.',
+} as const;
+
 const featureItems: readonly Feature[] = [
   {
     number: '01',
-    title: 'See where your money goes',
-    body: 'Every payment is sorted into plain groups like Food, Home and Travel. One look tells you how your month is going.',
+    title: 'Buy crypto in 3 taps',
+    body: 'Choose a coin, choose an amount, confirm. You see the exact price and every fee before you tap — nothing happens until you say so.',
     image: {
       src: media.mane,
       alt: "A black horse's chest and flowing mane, lit softly from the side.",
       objectPosition: '50% 40%',
     },
-    mock: 'spending',
+    mock: 'buy',
   },
   {
     number: '02',
-    title: "Bill reminders before they're due",
-    body: 'We remind you three days before each bill, so nothing catches you by surprise.',
+    title: 'Send safely',
+    body: "Our address checker reads the wallet address (the 'account number' for crypto) and warns you before you send to the wrong network.",
     image: {
       src: media.redHorse,
       alt: "A horse's head in profile, calm and alert.",
       objectPosition: '50% 50%',
       graded: true,
     },
-    mock: 'bill',
+    mock: 'send',
   },
   {
     number: '03',
-    title: 'Save without thinking',
-    body: 'Choose a small amount to set aside each week. We move it for you, quietly, until you reach your goal.',
+    title: 'Price alerts',
+    body: "Pick a coin and a price. We'll send you a calm message when it gets there, so you don't need to watch charts all day.",
     image: {
       src: media.hero,
       alt: "Close view of a black horse's eye, glowing amber in the dark.",
       objectPosition: '45% 32%',
     },
-    mock: 'savings',
+    mock: 'alert',
   },
   {
     number: '04',
-    title: 'Large text & easy mode',
-    body: 'Turn on bigger text, bolder buttons and fewer screens. Switch it on in one tap, any time.',
+    title: 'Auto-buy a little each week',
+    body: 'A recurring buy puts the same small amount into crypto every week. It smooths out the ups and downs, and you can pause it any time.',
     image: {
       src: media.hero,
       alt: "The curve of a black horse's muzzle against a dark background.",
       objectPosition: '20% 68%',
     },
-    mock: 'textSize',
+    mock: 'recurring',
   },
   {
     number: '05',
     title: 'Learn as you go',
-    body: 'Short, friendly money lessons, two minutes each, appear when they are useful. No tests, no judgement.',
+    body: 'Bite-sized crypto lessons, two minutes each, appear when they are useful. No tests, no judgement, no jargon.',
     image: {
       src: media.mane,
       alt: "Strands of a horse's mane catching the light.",
@@ -275,10 +338,10 @@ export const features = {
 } as const;
 
 export const freedom = {
-  label: 'Room to run',
+  label: 'Money without borders',
   headlineLeft: 'Room',
   headlineRight: 'to run.',
-  body: "Whether you're paying your first rent or enjoying your retirement, Steadfast keeps your money at a steady pace. So you can get on with living.",
+  body: 'Crypto moves the way the internet does. Send value to family across the world, any day, any time, at any age — in minutes, not days.',
   videoLabel: 'Grey, white and paint horses running over dark wet grass, seen from above',
 } as const;
 
@@ -286,12 +349,12 @@ const pathItems: readonly AudiencePath[] = [
   {
     id: 'new',
     icon: 'compass',
-    title: 'New to managing money?',
+    title: 'New to crypto?',
     intro: "We'll guide you. No question is too small.",
     benefits: [
       'A step-by-step setup that takes about ten minutes.',
-      'Plain explanations for every word we use.',
-      'Small lessons that grow with you.',
+      'Every crypto word explained in plain English.',
+      'Start small — from as little as $10.',
     ],
     cta: { label: 'Start learning as you go', href: '#get-started' },
   },
@@ -302,7 +365,7 @@ const pathItems: readonly AudiencePath[] = [
     intro: 'Easy mode keeps every screen calm and readable.',
     benefits: [
       'Large text and easy mode from the very first screen.',
-      'Fewer buttons and clearer choices.',
+      'Fewer buttons, and a check before every transfer.',
       "A real person to call whenever you'd like help.",
     ],
     cta: { label: 'Set up easy mode', href: '#get-started' },
@@ -318,9 +381,9 @@ export const paths = {
 const faqItems: readonly FaqItem[] = [
   {
     id: 'safe',
-    question: 'Is my money safe?',
+    question: 'Is my crypto safe?',
     answer:
-      'Yes. Your details are protected with bank-level encryption, and we watch for unusual payments around the clock. If something looks wrong, we message you before it goes through.',
+      'We protect your account with strong encryption and 2FA, keep most funds offline in cold storage, and warn you before risky transfers. Crypto prices can still go down, so only put in what you are comfortable with.',
   },
   {
     id: 'person',
@@ -329,21 +392,21 @@ const faqItems: readonly FaqItem[] = [
   },
   {
     id: 'free',
-    question: 'Is it really free?',
+    question: 'What does it cost?',
     answer:
-      'Yes. Budgeting, bill reminders, saving and support by phone are free. There are no hidden fees, and you can stop any time.',
+      'Opening an account is free and there is no monthly fee. When you buy, sell or send, the fee is shown in dollars before you confirm. No hidden charges.',
   },
   {
     id: 'tech',
     question: "What if I'm not good with technology?",
     answer:
-      'That is exactly who we built it for. Easy mode gives you large text and fewer buttons, and we can walk you through setup on the phone.',
+      'That is exactly who we built it for. Easy mode gives you large text and fewer buttons, and we can walk you through your first purchase on the phone.',
   },
   {
-    id: 'family',
-    question: 'Can my family help me?',
+    id: 'lose',
+    question: 'Can I lose money?',
     answer:
-      'Yes. You can invite someone you trust to see your account or get bill reminders too. You choose what they can see, and you can change it any time.',
+      'Yes. Crypto prices go up and down, sometimes a lot in one day, and crypto is not a bank deposit. Start small, take your time, and never invest money you might need soon.',
   },
 ];
 
@@ -355,30 +418,42 @@ export const faq = {
 
 export const closing = {
   label: 'Free to start',
-  heading: 'Steady money\nstarts today.',
-  support: "It's free to start and you can stop any time. No pressure, ever.",
-  pricingNote: 'Free to start · No monthly fee · No hidden charges',
+  heading: 'The steady way\ninto crypto.',
+  support: "It's free to sign up, you can start small, and you can stop any time. No pressure, ever.",
+  riskNote: "Crypto prices can go up and down. Only invest what you're comfortable with.",
+  pricingNote: 'Free to sign up · Fees shown before you confirm · No monthly fee',
   primaryCta: { label: "Get started — it's free", href: '#get-started' } satisfies Cta,
   secondaryLabel: 'Talk to a real person',
 } as const;
+
+/** The blockchain thread down the side of the page: one block per section. */
+export const chain: readonly ChainBlock[] = [
+  { target: '#hero', label: 'Steady' },
+  { target: '[aria-labelledby="reassure-heading"]', label: 'Together' },
+  { target: '#security', label: 'Protected' },
+  { target: '#how-it-works', label: 'Simple' },
+  { target: '[aria-labelledby="freedom-heading"]', label: 'Borderless' },
+  { target: '[aria-labelledby="paths-heading"]', label: 'Your way' },
+  { target: '#help', label: 'Answers' },
+  { target: '#pricing', label: 'Begin' },
+];
 
 const footerColumns: readonly FooterColumn[] = [
   {
     title: 'Product',
     links: [
       { label: 'How it works', href: '#how-it-works' },
-      { label: 'Easy mode', href: '#how-it-works' },
-      { label: 'Bill reminders', href: '#how-it-works' },
-      { label: 'Pricing', href: '#pricing' },
+      { label: 'Buy crypto', href: '#how-it-works' },
+      { label: 'Send safely', href: '#how-it-works' },
+      { label: 'Fees', href: '#pricing' },
     ],
   },
   {
     title: 'Help',
     links: [
       { label: 'Questions', href: '#help' },
-      { label: 'Call us', href: brand.supportPhoneHref },
-      { label: 'Setting up', href: '#help' },
-      { label: 'Report fraud', href: '#help' },
+      { label: 'Getting started', href: '#help' },
+      { label: 'Report a scam', href: '#help' },
     ],
   },
   {
@@ -408,11 +483,11 @@ const socialLinks: readonly SocialLink[] = [
 ];
 
 export const footer = {
-  newsletterHeading: 'Get money tips by email',
-  newsletterIntro: 'One short, useful email a month. No spam. Unsubscribe in one click.',
+  newsletterHeading: 'Calm crypto tips by email',
+  newsletterIntro: 'One short, plain-English email a month. No hype, no spam. Unsubscribe in one click.',
   emailLabel: 'Your email address',
   submitLabel: 'Sign me up',
-  thanks: "Thank you. Your first tip is on its way.",
+  thanks: 'Thank you. Your first tip is on its way.',
   invalid: 'Please enter an email address, like name@example.com.',
   columns: footerColumns,
   socials: socialLinks,
@@ -423,5 +498,5 @@ export const footer = {
   backToTop: 'Back to top',
   /* PLACEHOLDER: replace with the real regulatory wording. */
   disclaimer:
-    'Steadfast is a financial technology company, not a bank. Banking services are provided by our partner bank, Member FDIC. Placeholder text: replace with your regulatory disclosure.',
+    'Steadfast is a financial technology company, not a bank. Crypto is not a bank deposit, is not FDIC-insured, and its value can go down as well as up. Placeholder text: replace with your regulatory disclosure.',
 } as const;

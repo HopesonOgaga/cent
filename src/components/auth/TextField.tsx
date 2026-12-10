@@ -9,6 +9,8 @@ export interface TextFieldProps extends Omit<InputHTMLAttributes<HTMLInputElemen
   hint?: string;
   /** Something inside the right edge of the field (e.g. the show/hide button). */
   trailing?: ReactNode;
+  /** Keep the label in the raised position (for inputs that always show text, like dates). */
+  raised?: boolean;
   ref?: Ref<HTMLInputElement>;
 }
 
@@ -18,7 +20,7 @@ export interface TextFieldProps extends Omit<InputHTMLAttributes<HTMLInputElemen
  * 18px or larger. On a new error the field shakes once and the message
  * fades in. Input is never cleared on error.
  */
-export function TextField({ label, error, hint, trailing, id, className = '', ref, ...inputProps }: TextFieldProps) {
+export function TextField({ label, error, hint, trailing, raised = false, id, className = '', ref, ...inputProps }: TextFieldProps) {
   const autoId = useId();
   const inputId = id ?? autoId;
   const hintId = `${inputId}-hint`;
@@ -64,7 +66,11 @@ export function TextField({ label, error, hint, trailing, id, className = '', re
         />
         <label
           htmlFor={inputId}
-          className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-xl text-subtle transition-all duration-200 ease-out peer-focus:top-[1.1rem] peer-focus:text-lg peer-focus:text-accent peer-[:not(:placeholder-shown)]:top-[1.1rem] peer-[:not(:placeholder-shown)]:text-lg motion-reduce:transition-none"
+          className={`pointer-events-none absolute left-4 -translate-y-1/2 text-subtle transition-all duration-200 ease-out peer-focus:text-accent motion-reduce:transition-none ${
+            raised
+              ? 'top-[1.1rem] text-lg'
+              : 'top-1/2 text-xl peer-focus:top-[1.1rem] peer-focus:text-lg peer-[:not(:placeholder-shown)]:top-[1.1rem] peer-[:not(:placeholder-shown)]:text-lg'
+          }`}
         >
           {label}
         </label>

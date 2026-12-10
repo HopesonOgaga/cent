@@ -3,6 +3,7 @@ import { gsap, useGSAP, MEDIA, EASE, readConditions, byBreakpoint } from '../lib
 import { SplitText } from '../lib/splitText';
 import { useAutoplayVideo } from '../hooks/useAutoplayVideo';
 import { VideoControl } from './VideoControl';
+import { NodeNetwork } from './NodeNetwork';
 import { media, reassurance } from '../content';
 
 /**
@@ -82,6 +83,7 @@ export function Reassurance() {
             aria-label={reassurance.videoLabel}
           />
           <div aria-hidden="true" className="absolute inset-0 bg-linear-to-t from-ink/50 via-transparent to-transparent" />
+          <NodeNetwork />
           <div data-dim aria-hidden="true" className="absolute inset-0 bg-ink opacity-0" />
         </div>
       </div>

@@ -10,6 +10,7 @@ import {
 import { SplitText } from "../lib/splitText";
 import { useAutoplayVideo } from "../hooks/useAutoplayVideo";
 import { VideoControl } from "./VideoControl";
+import { scrambleTo } from "../hooks/useScrambleText";
 import { hero, media } from "../content";
 
 export function Hero() {
@@ -59,7 +60,13 @@ export function Hero() {
               { opacity: 0, y: 24, duration: 1, stagger: 0.12 },
               1,
             )
-            .from("[data-scroll-cue]", { opacity: 0, duration: 1 }, 1.6);
+            .from("[data-scroll-cue]", { opacity: 0, duration: 1 }, 1.6)
+            // The last line ("held steady.") decodes from glyphs as it rises.
+            .add(() => {
+              const lines = gsap.utils.toArray<HTMLElement>(".split-line");
+              const last = lines[lines.length - 1];
+              if (last) scrambleTo(last, last.textContent ?? "", { duration: 0.8 });
+            }, 0.75);
 
           gsap.fromTo(
             "[data-scroll-line]",
@@ -140,14 +147,14 @@ export function Hero() {
       {/* Centred copy */}
       <div
         data-hero-copy
-        className="relative z-10 mx-auto flex max-w-5xl flex-col items-center px-5 pt-20 text-center md:px-10"
+        className="relative z-10 mx-auto flex w-full max-w-5xl flex-col items-center justify-center px-5 text-center md:px-10"
       >
         <SplitText
           as="h1"
           id="hero-heading"
           by="lines"
           text={hero.headline}
-          className="display text-[clamp(1rem,7.5vw,8.5rem)] leading-[1]"
+          className="display w-full text-center text-[clamp(1rem,7.5vw,8.5rem)] leading-[1]"
         />
         <p
           data-hero-sub
@@ -156,19 +163,15 @@ export function Hero() {
         >
           {hero.subheading}
         </p>
-        <div
-          data-hero-actions
-          data-hero-fade
-          className="mt-10 flex flex-wrap items-center justify-center gap-x-6 gap-y-4"
-        ></div>
       </div>
 
       <div
         data-scroll-cue
         aria-hidden="true"
-        className="absolute bottom-8 left-1/2 z-10 hidden -translate-x-1/2 flex-col items-center gap-3 md:flex"
+        className="pointer-events-none absolute inset-x-0 bottom-8 z-10 mx-auto hidden w-fit flex-col items-center gap-3 md:flex"
       >
-        <span className="label">{hero.scrollLabel}</span>
+        {/* Negative right margin cancels the trailing letter-spacing so the text sits truly centred. */}
+        <span className="label -mr-[0.16em]">{hero.scrollLabel}</span>
         <span className="relative block h-12 w-px overflow-hidden bg-white/25">
           <span data-scroll-line className="absolute inset-0 bg-white" />
         </span>

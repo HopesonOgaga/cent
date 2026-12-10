@@ -1,4 +1,4 @@
-﻿import { useEffect } from "react";
+import { useEffect } from "react";
 import { createBrowserRouter, Outlet, useLocation } from "react-router-dom";
 import Landing from ".";
 import { AuthLayout } from "./components/auth/AuthLayout";
@@ -8,6 +8,8 @@ import SignUp from "./page/SignUp";
 import ForgotPassword from "./page/ForgotPassword";
 import Dashboard from "./page/Dashboard";
 import ComingSoon from "./page/ComingSoon";
+import AboutUs from "./page/about";
+import HelpPage from "./page/HelpPage";
 
 
 function ScrollToTopLayout() {
@@ -30,6 +32,10 @@ export const router = createBrowserRouter([
         element: <Landing></Landing>,
       },
       {
+        path: "/about",
+        element: <AboutUs></AboutUs>,
+      },
+      {
         // Stays mounted while switching between these three pages.
         element: <AuthLayout />,
         children: [
@@ -46,6 +52,7 @@ export const router = createBrowserRouter([
           </ProtectedRoute>
         ),
       },
+      { path: "/help", element: <HelpPage /> },
       // TODO routes from data/navigation.ts land here until they're built.
       { path: "*", element: <ComingSoon /> },
     ],

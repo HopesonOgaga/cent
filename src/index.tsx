@@ -3,7 +3,7 @@ import './lib/gsap'; // registers ScrollTrigger + useGSAP once
 import { useLenis } from './hooks/useLenis';
 import { Header } from './components/Header';
 import { Hero } from './components/Hero';
-import { Ticker } from './components/Ticker';
+import { PriceTicker } from './components/PriceTicker';
 import { Reassurance } from './components/Reassurance';
 import { Strength } from './components/Strength';
 import { FeatureTour } from './components/FeatureTour';
@@ -43,7 +43,7 @@ export default function Index() {
 
       <main id="main-content" className="relative z-10">
         <Hero />
-        <Ticker />
+        <PriceTicker />
         <Reassurance />
         <Strength />
         <FeatureTour />

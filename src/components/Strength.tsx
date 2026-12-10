@@ -1,12 +1,15 @@
 import { useRef } from 'react';
-import { BellRing, LockKeyhole, PhoneCall, type LucideIcon } from 'lucide-react';
-import { gsap, useGSAP, MEDIA, EASE, readConditions, byBreakpoint } from '../lib/gsap';
+import { LockKeyhole, PhoneCall, ShieldCheck, Vault, type LucideIcon } from 'lucide-react';
+import { gsap, useGSAP, ScrollTrigger, MEDIA, EASE, readConditions, byBreakpoint } from '../lib/gsap';
+import { scrambleTo, scrambledVersion } from '../hooks/useScrambleText';
+import { DrawChart } from './DrawChart';
 import { useNightChapter } from '../hooks/useNightChapter';
 import { media, strength, type Stat, type TrustIcon } from '../content';
 
 const ICONS: Record<TrustIcon, LucideIcon> = {
   lock: LockKeyhole,
-  bell: BellRing,
+  vault: Vault,
+  shield: ShieldCheck,
   phone: PhoneCall,
 };
 
@@ -95,21 +98,18 @@ export function Strength() {
             });
           }
 
-          // Counters: the final value is in the markup; JS rewinds to 0 and counts up once.
+          // Stats: the final value is in the markup; JS swaps in glyphs, then decodes once in view.
           const counters = gsap.utils.toArray<HTMLElement>('[data-stat-index]');
           counters.forEach((el) => {
             const stat = strength.stats[Number(el.dataset.statIndex)];
             if (!stat) return;
-            const counter = { value: 0 };
-            el.textContent = formatStat(stat, 0);
-            gsap.to(counter, {
-              value: stat.value,
-              duration: 2.2,
-              ease: EASE.expo,
-              scrollTrigger: { trigger: el, start: 'top 88%', once: true },
-              onUpdate: () => {
-                el.textContent = formatStat(stat, Math.round(counter.value));
-              },
+            const final = formatStat(stat, stat.value);
+            el.textContent = scrambledVersion(final);
+            ScrollTrigger.create({
+              trigger: el,
+              start: 'top 88%',
+              once: true,
+              onEnter: () => scrambleTo(el, final, { duration: 0.8 }),
             });
           });
 
@@ -191,7 +191,8 @@ export function Strength() {
       </div>
 
       <div className="mx-auto max-w-7xl px-5 md:px-10">
-        <dl className="mt-20 grid gap-10 border-t border-milk/15 pt-12 md:mt-28 md:grid-cols-3">
+        <DrawChart className="mt-20 md:mt-28" />
+        <dl className="mt-16 grid gap-10 border-t border-milk/15 pt-12 md:mt-20 md:grid-cols-2 lg:grid-cols-4">
           {strength.stats.map((stat, i) => (
             <div key={stat.label} className="flex flex-col-reverse gap-3">
               <dt className="max-w-[24ch] text-lg leading-[1.6]">{stat.label}</dt>
