@@ -1,19 +1,29 @@
-@import url('https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:ital,wght@0,400;0,700;1,400&family=Inter+Tight:wght@500;600;700&family=JetBrains+Mono:wght@400;500&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:ital,wght@0,400;0,700;1,400&family=Inter+Tight:wght@500;600;700&family=JetBrains+Mono:wght@400;500&family=Playfair+Display:wght@500;600;700&display=swap');
 
 @import "tailwindcss";
 
 /* Tailwind v4 theme. The palette is strict: every default colour is cleared,
-   so only white, milk and ink (plus their opacity variants) exist. */
+   so only the colours below (plus their opacity variants) exist. */
 @theme {
   --color-*: initial;
   --color-white: #ffffff;
-  --color-milk: #f7f3ea;
+  --color-milk: #f5f0e6;
   --color-ink: #0e0e0c;
+
+  /* Header, mega-menu and auth tokens. */
+  --color-charcoal: #111111; /* near-black body text */
+  --color-muted: #8a8578; /* icons and decoration only: 3.7:1 on white, too light for text */
+  --color-subtle: #5e594f; /* grey label text: 7:1 on white */
+  --color-line: #e6e0d4; /* soft borders */
+  --color-accent: #1f150c; /* deep brown: auth buttons and focus rings */
+  --color-success: #2e6b3a; /* password checklist ticks: 6.3:1 on white */
+  --color-danger: #9b2f24; /* form errors: 7:1 on white */
 
   --font-*: initial;
   --font-sans: "Atkinson Hyperlegible", ui-sans-serif, system-ui, sans-serif;
   --font-display: "Inter Tight", "Atkinson Hyperlegible", ui-sans-serif, sans-serif;
   --font-mono: "JetBrains Mono", ui-monospace, monospace;
+  --font-serif: "Playfair Display", Georgia, serif;
 }
 
 @layer base {
@@ -28,9 +38,9 @@
     @apply font-sans text-xl leading-[1.6];
   }
 
-  /* Visible ink focus ring on every interactive element. */
+  /* Visible accent focus ring on every interactive element. */
   :focus-visible {
-    outline: 3px solid #0e0e0c;
+    outline: 3px solid #1f150c;
     outline-offset: 4px;
     border-radius: 6px;
   }

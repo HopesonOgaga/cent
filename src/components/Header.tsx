@@ -1,333 +1,205 @@
-import { useCallback, useEffect, useRef, useState, type MouseEvent } from 'react';
-import { ArrowRight, Phone } from 'lucide-react';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
+import { ArrowUpRight, Globe, LogOut, UserRound } from 'lucide-react';
 import { gsap, useGSAP, ScrollTrigger, EASE, prefersReducedMotion } from '../lib/gsap';
-import { lockScroll, scrollToTarget } from '../lib/scrollStore';
+import { useAuth } from '../hooks/useAuth';
 import { HorseMark } from './HorseMark';
+import { SegmentedToggle } from './header/SegmentedToggle';
+import { MegaMenu } from './header/MegaMenu';
+import { MobileNav } from './header/MobileNav';
 import { brand, nav } from '../content';
 
-const FOCUSABLE = 'a[href], button:not([disabled]), input, [tabindex]:not([tabindex="-1"])';
-
-/** In-page links scroll smoothly through Lenis and move focus to the target. */
-function useAnchorScroll(onNavigate?: () => void) {
-  return useCallback(
-    (event: MouseEvent<HTMLAnchorElement>) => {
-      const href = event.currentTarget.getAttribute('href');
-      if (!href?.startsWith('#') || href.length < 2) return;
-      const target = document.getElementById(href.slice(1));
-      if (!target) return;
-      event.preventDefault();
-      onNavigate?.();
-      scrollToTarget(target);
-      target.setAttribute('tabindex', '-1');
-      target.focus({ preventScroll: true });
-      history.replaceState(null, '', href);
-    },
-    [onNavigate],
-  );
-}
+const CTA_PILL =
+  'inline-flex min-h-12 shrink-0 items-center justify-center gap-2 whitespace-nowrap rounded-full bg-charcoal px-6 text-lg font-bold text-white transition-[background-color,transform] duration-300 hover:bg-charcoal/85 active:scale-[0.98]';
+const TEXT_LINK =
+  'inline-flex min-h-12 shrink-0 items-center gap-2 whitespace-nowrap rounded-full px-4 text-lg font-bold text-charcoal transition-colors duration-300 hover:bg-milk';
 
 export function Header() {
   const headerRef = useRef<HTMLElement>(null);
-  const pillRef = useRef<HTMLDivElement>(null);
-  const navRef = useRef<HTMLElement>(null);
-  const dotRef = useRef<HTMLSpanElement>(null);
-  const menuRef = useRef<HTMLDivElement>(null);
   const toggleRef = useRef<HTMLButtonElement>(null);
-  const menuTl = useRef<gsap.core.Timeline | null>(null);
-  const openRef = useRef(false);
-  const [open, setOpen] = useState(false);
+  const { pathname } = useLocation();
+  const navigate = useNavigate();
+  const { user, signOut } = useAuth();
 
-  const closeMenu = useCallback(() => setOpen(false), []);
-  const onAnchor = useAnchorScroll();
-  const onMenuAnchor = useAnchorScroll(closeMenu);
+  const [drawerOpen, setDrawerOpen] = useState(false);
+  const [menuOpen, setMenuOpen] = useState(false);
+  const pinned = useRef(false);
+  useEffect(() => {
+    pinned.current = drawerOpen || menuOpen;
+  }, [drawerOpen, menuOpen]);
+
+  // Close the drawer on route change (adjusting state during render, not in an effect).
+  const [lastPath, setLastPath] = useState(pathname);
+  if (lastPath !== pathname) {
+    setLastPath(pathname);
+    setDrawerOpen(false);
+  }
+
+  const closeDrawer = useCallback(() => setDrawerOpen(false), []);
 
   useGSAP(
     () => {
       const header = headerRef.current;
-      const pill = pillRef.current;
-      const menu = menuRef.current;
-      if (!header || !pill || !menu) return;
+      if (!header) return;
       const reduced = prefersReducedMotion();
+      const show = gsap.quickTo(header, 'yPercent', { duration: reduced ? 0 : 0.5, ease: EASE.out });
 
-      // 1. Hide on scroll down, reveal on scroll up.
-      const show = gsap.quickTo(header, 'yPercent', { duration: reduced ? 0 : 0.6, ease: EASE.out });
       ScrollTrigger.create({
         start: 0,
         end: 'max',
         onUpdate: (self) => {
-          if (openRef.current) return;
-          const hide = self.direction === 1 && self.scroll() > 160;
-          show(hide ? -160 : 0);
-        },
-      });
-
-      // 2. After the hero: slightly smaller and more opaque.
-      const hero = document.getElementById('hero');
-      if (hero) {
-        ScrollTrigger.create({
-          trigger: hero,
-          start: 'bottom top+=120',
-          endTrigger: document.documentElement,
-          end: 'bottom bottom',
-          toggleClass: { targets: pill, className: 'is-compact' },
-        });
-      }
-
-      // 3. Active-section dot under the nav links.
-      const navEl = navRef.current;
-      const dot = dotRef.current;
-      if (navEl && dot) {
-        let activeTarget: string | null = null;
-        const moveTo = (target: string | null): void => {
-          activeTarget = target;
-          const links = navEl.querySelectorAll<HTMLAnchorElement>('[data-nav-link]');
-          let current: HTMLAnchorElement | null = null;
-          links.forEach((link) => {
-            const match = link.dataset.navLink === target;
-            if (match) {
-              current = link;
-              link.setAttribute('aria-current', 'location');
-            } else {
-              link.removeAttribute('aria-current');
-            }
-          });
-          const link = current as HTMLAnchorElement | null;
-          if (!link) {
-            gsap.to(dot, { autoAlpha: 0, duration: 0.3 });
+          const y = self.scroll();
+          // Subtle shadow once the page has scrolled.
+          header.classList.toggle('is-scrolled', y > 10);
+          // Hide on scroll down, reveal on scroll up (never while a menu is open).
+          if (pinned.current) {
+            show(0);
             return;
           }
-          gsap.to(dot, {
-            x: link.offsetLeft + link.offsetWidth / 2 - 3,
-            autoAlpha: 1,
-            duration: reduced ? 0 : 0.6,
-            ease: EASE.out,
-          });
-        };
-
-        nav.links.forEach(({ target }) => {
-          const section = document.getElementById(target);
-          if (!section) return;
-          ScrollTrigger.create({
-            trigger: section,
-            start: 'top center',
-            end: 'bottom center',
-            refreshPriority: -1, // measure after the pinned sections above it
-            onToggle: (self) => {
-              if (self.isActive) moveTo(target);
-              else if (activeTarget === target) moveTo(null);
-            },
-          });
-        });
-      }
-
-      // 4. Mobile menu: clip reveal plus staggered mask slide-up links.
-      gsap.set(menu, { autoAlpha: 0 });
-      const tl = gsap.timeline({ paused: true, defaults: { ease: EASE.expo } });
-      if (reduced) {
-        tl.to(menu, { autoAlpha: 1, duration: 0.2 });
-      } else {
-        tl.set(menu, { autoAlpha: 1 })
-          .fromTo(menu, { clipPath: 'inset(0% 0% 100% 0%)' }, { clipPath: 'inset(0% 0% 0% 0%)', duration: 0.8 })
-          .fromTo(menu.querySelectorAll('[data-menu-link]'), { yPercent: 110 }, { yPercent: 0, duration: 0.9, stagger: 0.06 }, 0.2)
-          .fromTo(menu.querySelectorAll('[data-menu-fade]'), { autoAlpha: 0, y: 16 }, { autoAlpha: 1, y: 0, duration: 0.7, stagger: 0.08 }, 0.45);
-      }
-      menuTl.current = tl;
+          show(self.direction === 1 && y > 160 ? -110 : 0);
+        },
+      });
     },
     { scope: headerRef },
   );
 
-  // Open / close side effects: animation, scroll lock, focus.
-  useEffect(() => {
-    openRef.current = open;
-    const tl = menuTl.current;
-    if (!tl) return;
-    if (open) {
-      gsap.set(headerRef.current, { yPercent: 0 });
-      tl.timeScale(1).play();
-      lockScroll(true);
-      // Wait one tick: the timeline makes the menu visible on its first frame.
-      const focusFirst = gsap.delayedCall(0.05, () => {
-        menuRef.current?.querySelector<HTMLElement>(FOCUSABLE)?.focus();
-      });
-      return () => {
-        focusFirst.kill();
-      };
-    } else if (tl.progress() > 0) {
-      tl.timeScale(1.6).reverse();
-      lockScroll(false);
-      toggleRef.current?.focus();
-    }
-  }, [open]);
-
-  // Escape closes; Tab is trapped within the toggle and the menu.
-  useEffect(() => {
-    if (!open) return;
-    const onKey = (event: KeyboardEvent): void => {
-      if (event.key === 'Escape') {
-        setOpen(false);
-        return;
-      }
-      if (event.key !== 'Tab') return;
-      const menu = menuRef.current;
-      const toggle = toggleRef.current;
-      if (!menu || !toggle) return;
-      const items = [toggle, ...Array.from(menu.querySelectorAll<HTMLElement>(FOCUSABLE))];
-      const first = items[0];
-      const last = items[items.length - 1];
-      if (!first || !last) return;
-      if (event.shiftKey && document.activeElement === first) {
-        event.preventDefault();
-        last.focus();
-      } else if (!event.shiftKey && document.activeElement === last) {
-        event.preventDefault();
-        first.focus();
-      }
-    };
-    document.addEventListener('keydown', onKey);
-    return () => document.removeEventListener('keydown', onKey);
-  }, [open]);
-
-  // Close the menu if the viewport grows to desktop.
+  // Close the drawer when the screen grows to desktop.
   useEffect(() => {
     const query = window.matchMedia('(min-width: 1024px)');
     const onChange = (): void => {
-      if (query.matches) setOpen(false);
+      if (query.matches) setDrawerOpen(false);
     };
     query.addEventListener('change', onChange);
-    return () => {
-      query.removeEventListener('change', onChange);
-      lockScroll(false);
-    };
+    return () => query.removeEventListener('change', onChange);
   }, []);
+
+  const logOut = async (): Promise<void> => {
+    setDrawerOpen(false);
+    // Leave first, so a protected page doesn't bounce to /login as the user clears.
+    navigate('/');
+    await signOut();
+  };
+
+  const accountActions = (variant: 'bar' | 'drawer') =>
+    user ? (
+      <>
+        <Link
+          to="/dashboard"
+          onClick={closeDrawer}
+          className={variant === 'bar' ? TEXT_LINK : `${CTA_PILL} min-h-14 w-full`}
+        >
+          <UserRound aria-hidden="true" className="h-5 w-5" />
+          My account
+        </Link>
+        <button
+          type="button"
+          onClick={logOut}
+          className={
+            variant === 'bar'
+              ? TEXT_LINK
+              : 'inline-flex min-h-14 w-full items-center justify-center gap-2 rounded-full border border-line text-lg font-bold text-charcoal'
+          }
+        >
+          <LogOut aria-hidden="true" className="h-5 w-5" />
+          Log out
+        </button>
+      </>
+    ) : (
+      <>
+        <Link
+          to="/login"
+          onClick={closeDrawer}
+          className={
+            variant === 'bar'
+              ? TEXT_LINK
+              : 'inline-flex min-h-14 w-full items-center justify-center rounded-full border border-line text-lg font-bold text-charcoal'
+          }
+        >
+          Log in
+        </Link>
+        <Link to="/signup" onClick={closeDrawer} className={variant === 'bar' ? CTA_PILL : `${CTA_PILL} min-h-14 w-full`}>
+          Get started
+          <ArrowUpRight aria-hidden="true" className="h-5 w-5" />
+        </Link>
+      </>
+    );
 
   return (
     <>
       <a
         href="#main-content"
-        onClick={onAnchor}
-        className="sr-only z-[100] rounded-full bg-ink px-6 py-3 font-bold text-white focus:not-sr-only focus:fixed focus:left-4 focus:top-4"
+        className="sr-only z-[100] rounded-full bg-charcoal px-6 py-3 font-bold text-white focus:not-sr-only focus:fixed focus:left-4 focus:top-4"
       >
         {nav.skip}
       </a>
 
-      <header ref={headerRef} className="pointer-events-none fixed inset-x-0 top-4 z-50 flex justify-center px-3 md:px-6">
-        <div
-          ref={pillRef}
-          className="group pointer-events-auto flex w-full max-w-6xl items-center justify-between gap-3 rounded-full border border-ink/10 bg-milk/70 py-1.5 pl-3 pr-1.5 shadow-[0_8px_32px_-12px_rgb(14_14_12/0.3)] backdrop-blur-xl transition-[max-width,background-color,padding] duration-500 ease-out md:pl-5 [&.is-compact]:max-w-5xl [&.is-compact]:bg-milk/90 md:[&.is-compact]:py-1"
-        >
-          <a
-            href="#top"
-            onClick={onAnchor}
-            className="inline-flex min-h-12 items-center gap-2.5 rounded-full pr-2 font-display text-[1.375rem] font-semibold tracking-[-0.03em]"
+      <header
+        ref={headerRef}
+        className="fixed inset-x-0 top-0 z-50 border-b border-line bg-white transition-shadow duration-300 [&.is-scrolled]:shadow-[0_6px_24px_-12px_rgb(17_17_17/0.18)]"
+      >
+        <div className="mx-auto flex h-20 max-w-[90rem] items-center gap-4 px-4 md:px-6 xl:gap-6 xl:px-8">
+          <Link
+            to="/"
+            className="inline-flex min-h-12 shrink-0 items-center gap-2.5 rounded-full pr-2 font-display text-[1.375rem] font-semibold tracking-[-0.03em] text-charcoal"
           >
             <HorseMark className="h-8 w-8" />
             <span>{brand.name}</span>
-          </a>
+          </Link>
 
-          <nav ref={navRef} aria-label="Main" className="relative hidden lg:block">
-            <ul className="flex items-center">
-              {nav.links.map((link) => (
-                <li key={link.target}>
-                  <a
-                    href={`#${link.target}`}
-                    data-nav-link={link.target}
-                    onClick={onAnchor}
-                    className="inline-flex min-h-12 items-center rounded-full px-4 text-lg transition-colors duration-300 hover:bg-ink/5"
-                  >
-                    {link.label}
-                  </a>
-                </li>
-              ))}
-            </ul>
-            <span
-              ref={dotRef}
-              aria-hidden="true"
-              className="invisible absolute bottom-0.5 left-0 h-1.5 w-1.5 rounded-full bg-ink opacity-0"
-            />
-          </nav>
+          {/* 1024–1279px is too narrow for everything; the toggle and globe return at xl (and live in the drawer below lg). */}
+          <SegmentedToggle className="hidden xl:block" />
 
-          <div className="ml-auto hidden items-center gap-1 md:flex lg:ml-0">
-            <a
-              href={nav.login.href}
-              className="inline-flex min-h-12 items-center rounded-full px-4 text-lg font-bold transition-colors duration-300 hover:bg-ink/5"
+          <MegaMenu className="hidden lg:block" onOpenChange={setMenuOpen} />
+
+          <div className="ml-auto hidden items-center gap-1 lg:flex">
+            {/* TODO: open a language picker when more languages are available. */}
+            <button
+              type="button"
+              aria-label="Language: English"
+              title="Language: English"
+              className="mr-1 hidden h-12 w-12 items-center xl:inline-flex justify-center rounded-full border border-line text-charcoal transition-colors duration-300 hover:bg-milk"
             >
-              {nav.login.label}
-            </a>
-            <a href={nav.cta.href} onClick={onAnchor} className="btn-primary min-h-12 px-6 text-base">
-              {nav.cta.label}
-              <ArrowRight aria-hidden="true" className="h-4 w-4" />
-            </a>
+              <Globe aria-hidden="true" className="h-5 w-5" strokeWidth={1.8} />
+            </button>
+            {accountActions('bar')}
           </div>
 
-          <button
-            ref={toggleRef}
-            type="button"
-            aria-expanded={open}
-            aria-controls="mobile-menu"
-            onClick={() => setOpen((v) => !v)}
-            className="relative inline-flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-ink text-white lg:hidden"
-          >
-            <span className="sr-only">{open ? nav.menuClose : nav.menuOpen}</span>
-            <span
-              aria-hidden="true"
-              className={`absolute h-0.5 w-5 rounded-full bg-white transition-transform duration-500 ease-out motion-reduce:transition-none ${
-                open ? 'translate-y-0 rotate-45' : '-translate-y-[4px]'
-              }`}
-            />
-            <span
-              aria-hidden="true"
-              className={`absolute h-0.5 w-5 rounded-full bg-white transition-transform duration-500 ease-out motion-reduce:transition-none ${
-                open ? 'translate-y-0 -rotate-45' : 'translate-y-[4px]'
-              }`}
-            />
-          </button>
+          {/* Mobile: Get started (or My account) + menu button */}
+          <div className="ml-auto flex items-center gap-2 lg:hidden">
+            <Link
+              to={user ? '/dashboard' : '/signup'}
+              className={`${CTA_PILL} hidden px-5 sm:inline-flex`}
+            >
+              {user ? 'My account' : 'Get started'}
+              {!user && <ArrowUpRight aria-hidden="true" className="h-5 w-5" />}
+            </Link>
+            <button
+              ref={toggleRef}
+              type="button"
+              aria-expanded={drawerOpen}
+              aria-controls="mobile-nav"
+              onClick={() => setDrawerOpen((v) => !v)}
+              className="relative inline-flex h-12 w-12 shrink-0 items-center justify-center rounded-full border border-line text-charcoal"
+            >
+              <span className="sr-only">{drawerOpen ? nav.menuClose : nav.menuOpen}</span>
+              <span
+                aria-hidden="true"
+                className={`absolute h-0.5 w-5 rounded-full bg-charcoal transition-transform duration-500 ease-out motion-reduce:transition-none ${
+                  drawerOpen ? 'translate-y-0 rotate-45' : '-translate-y-[4px]'
+                }`}
+              />
+              <span
+                aria-hidden="true"
+                className={`absolute h-0.5 w-5 rounded-full bg-charcoal transition-transform duration-500 ease-out motion-reduce:transition-none ${
+                  drawerOpen ? 'translate-y-0 -rotate-45' : 'translate-y-[4px]'
+                }`}
+              />
+            </button>
+          </div>
         </div>
-
       </header>
 
-      <div
-        ref={menuRef}
-        id="mobile-menu"
-        inert={!open}
-        className="invisible fixed inset-0 z-40 flex flex-col overflow-y-auto bg-milk px-6 pb-10 pt-32 lg:hidden"
-      >
-        <nav aria-label="Mobile">
-          <ul className="space-y-1">
-            {nav.links.map((link) => (
-              <li key={link.target} className="overflow-hidden">
-                <a
-                  data-menu-link
-                  href={`#${link.target}`}
-                  onClick={onMenuAnchor}
-                  className="display inline-flex min-h-16 items-center text-[clamp(2.5rem,12vw,3.75rem)] leading-none"
-                >
-                  {link.label}
-                </a>
-              </li>
-            ))}
-            <li className="overflow-hidden">
-              <a data-menu-link href={nav.login.href} className="display inline-flex min-h-16 items-center text-[clamp(2.5rem,12vw,3.75rem)] leading-none">
-                {nav.login.label}
-              </a>
-            </li>
-          </ul>
-        </nav>
-
-        <div className="mt-auto space-y-6 pt-12">
-          <div data-menu-fade className="border-t border-ink/15 pt-6">
-            <p className="text-lg">{nav.menuHelp}</p>
-            <a href={brand.supportPhoneHref} className="mt-1 inline-flex min-h-12 items-center gap-3 font-mono text-2xl">
-              <Phone aria-hidden="true" className="h-6 w-6" strokeWidth={1.6} />
-              {brand.supportPhoneDisplay}
-            </a>
-            <p className="text-lg">{brand.supportHours}</p>
-          </div>
-          <a data-menu-fade href={nav.cta.href} onClick={onMenuAnchor} className="btn-primary w-full">
-            {nav.cta.label}
-            <ArrowRight aria-hidden="true" className="h-5 w-5" />
-          </a>
-        </div>
-      </div>
+      <MobileNav open={drawerOpen} onClose={closeDrawer} toggleRef={toggleRef} actions={accountActions('drawer')} />
     </>
   );
 }

@@ -27,7 +27,7 @@ function useAfterFirstPaint(): boolean {
   return ready;
 }
 
-export default function Landing() {
+export default function Index() {
   useLenis();
   const showStars = useAfterFirstPaint();
 

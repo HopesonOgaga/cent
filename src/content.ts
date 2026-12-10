@@ -101,6 +101,9 @@ export const brand = {
 
 export const media = {
   hero: '/images/horse3.jpg',
+  /* Hero background video: swap these two lines to use a different clip. */
+  heroVideo: '/videos/horsevid.mp4',
+  heroPoster: '/images/horsevid-poster.jpg',
   strength: '/images/horse.jpg',
   redHorse: '/images/horse1.jpg',
   mane: '/images/horseb.jpg',
@@ -110,12 +113,16 @@ export const media = {
   dronePoster: '/images/horsevid1-poster.jpg',
 } as const;
 
+/* The header's menus now live in src/data/navigation.ts. These are kept for reference. */
 const navLinks: readonly NavLink[] = [
-  { label: 'How it works', target: 'how-it-works' },
-  { label: 'Security', target: 'security' },
-  { label: 'Pricing', target: 'pricing' },
-  { label: 'Help', target: 'help' },
+  { label: 'How it works', target: '#' },
+  { label: 'Security', target: '#' },
+  { label: 'Pricing', target: '#' },
+  { label: 'Help', target: '#' },
 ];
+// Your second list (was a syntax error after the array above):
+// { label: 'buy', target: '#' }, { label: 'sell', target: '#' },
+// { label: 'prices', target: '#' }, { label: 'company', target: '#' },
 
 export const nav = {
   links: navLinks,
@@ -134,14 +141,13 @@ const heroChips: readonly HeroChip[] = [
 ];
 
 export const hero = {
-  eyebrow: 'Everyday money, made calm',
   /* "\n" marks the line breaks for the line-by-line reveal. */
-  headline: 'Money,\nheld steady.',
-  subheading: 'Budgeting, saving and bills in one calm place. A real person is always a phone call away.',
-  primaryCta: { label: "Get started — it's free", href: '#get-started' } satisfies Cta,
-  secondaryCta: { label: 'See how it works', href: '#how-it-works' } satisfies Cta,
+  headline: 'One account for everything crypto.',subheading: 'Buy, sell, trade and send crypto from one place, paying the way you already do.',
+  // primaryCta: { label: "Get started — it's free", href: '#get-started' } satisfies Cta,
+  // secondaryCta: { label: 'See how it works', href: '#how-it-works' } satisfies Cta,
   scrollLabel: 'Scroll to explore',
   imageAlt: "A black horse's head emerging from total darkness, one amber eye catching the light.",
+  videoLabel: 'A herd of horses galloping across a dusty plain at dawn',
   chips: heroChips,
 } as const;
 
