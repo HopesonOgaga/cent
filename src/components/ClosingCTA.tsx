@@ -1,8 +1,7 @@
 import { useRef } from 'react';
-import { ArrowRight, Phone } from 'lucide-react';
 import { gsap, useGSAP, MEDIA, EASE, readConditions } from '../lib/gsap';
 import { SplitText } from '../lib/splitText';
-import { brand, closing } from '../content';
+import { closing } from '../content';
 
 export function ClosingCTA() {
   const root = useRef<HTMLElement>(null);

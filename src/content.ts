@@ -174,7 +174,7 @@ export const hero = {
   chips: heroChips,
 } as const;
 
-/* PLACEHOLDER PRICES: sample figures until services/prices.ts calls a real API. */
+/* Sample figures, shown only until the first live prices arrive (see services/prices.ts). */
 const coinSeeds: readonly CoinSeed[] = [
   { symbol: 'BTC', name: 'Bitcoin', price: 67420.15, change24h: 1.24 },
   { symbol: 'ETH', name: 'Ethereum', price: 3285.4, change24h: -0.82 },
@@ -188,11 +188,15 @@ const coinSeeds: readonly CoinSeed[] = [
 
 export const priceTicker = {
   label: 'Crypto prices',
-  /* Remove "Sample prices" once real prices are wired up in services/prices.ts. */
+  /* The strip's label: sample figures until the first real fetch, then live (or delayed if the APIs stop answering). */
   sampleNote: 'Sample prices',
+  liveNote: 'Live prices',
+  delayedNote: 'Prices delayed',
   coins: coinSeeds,
-  /** How often prices refresh, in milliseconds. */
-  refreshMs: 4000,
+  /** How often prices are polled from CoinGecko, in ms (30 s stays well inside the free/demo limits). */
+  refreshMs: 30000,
+  /** With no successful update for this long, the label says "Prices delayed". */
+  staleAfterMs: 120000,
   up: 'up',
   down: 'down',
   pause: 'Pause the moving prices',

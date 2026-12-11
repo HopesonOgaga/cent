@@ -117,7 +117,7 @@ export function Header() {
         >
           Log in
         </Link>
-        <Link to="/signup" onClick={closeDrawer} className={variant === 'bar' ? CTA_PILL : `${CTA_PILL} min-h-14 w-full`}>
+        <Link to="/signup" onClick={closeDrawer} className={variant === 'bar' ? CTA_PILL : `${CTA_PILL} min-h-14 w-full hidden `}>
           Get started
           <ArrowUpRight aria-hidden="true" className="h-5 w-5" />
         </Link>

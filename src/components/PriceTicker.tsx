@@ -2,11 +2,32 @@ import { useEffect, useRef, useState } from 'react';
 import { gsap, useGSAP, MEDIA, readConditions, byBreakpoint, prefersReducedMotion } from '../lib/gsap';
 import { useMotionMode } from '../hooks/useMotionMode';
 import { scrambleTo } from '../hooks/useScrambleText';
-import { fetchPrices, formatChange, formatPrice, type CoinQuote } from '../services/prices';
+import {
+  applyTicks,
+  fetchPrices,
+  formatChange,
+  formatPrice,
+  initialQuotes,
+  subscribeLivePrices,
+  type CoinQuote,
+} from '../services/prices';
 import { VideoControl } from './VideoControl';
 import { priceTicker } from '../content';
 
-const initialQuotes: CoinQuote[] = priceTicker.coins.map((c) => ({ ...c, updatedAt: 0 }));
+type PriceStatus = 'sample' | 'live' | 'delayed';
+
+/** Sample until anything real arrives; live while updates keep coming; delayed once they stop. */
+function statusOf(quotes: CoinQuote[], now: number): PriceStatus {
+  const newest = Math.max(...quotes.map((q) => q.updatedAt));
+  if (newest === 0) return 'sample';
+  return now - newest > priceTicker.staleAfterMs ? 'delayed' : 'live';
+}
+
+const STATUS_LABEL: Record<PriceStatus, string> = {
+  sample: priceTicker.sampleNote,
+  live: priceTicker.liveNote,
+  delayed: priceTicker.delayedNote,
+};
 
 /** ▲ up, ▼ down, • unchanged: direction never relies on colour. */
 const arrowFor = (change: number): string => (change > 0.004 ? '▲' : change < -0.004 ? '▼' : '•');
@@ -42,8 +63,9 @@ function Row({ quotes }: { quotes: CoinQuote[] }) {
 }
 
 /**
- * Slim, infinite price strip. Prices refresh every few seconds (only while
- * the strip is on screen); changed digits decode briefly. Pauses on hover,
+ * Slim, infinite price strip. While it is on screen, prices are polled from
+ * CoinGecko every 30 s and streamed from Binance in between; a failed or
+ * rate-limited refresh keeps the last good prices. Changed digits decode briefly. Pauses on hover,
  * on focus, and with its pause button (WCAG 2.2.2).
  */
 export function PriceTicker() {
@@ -54,6 +76,9 @@ export function PriceTicker() {
   const previous = useRef<Map<string, { price: string; change: string }>>(new Map());
   const [paused, setPaused] = useState(false);
   const [quotes, setQuotes] = useState<CoinQuote[]>(initialQuotes);
+  const [now, setNow] = useState(() => Date.now());
+  const status = statusOf(quotes, now);
+  const label = STATUS_LABEL[status];
   const mode = useMotionMode();
 
   // Marquee loop (same technique as the trust ticker, at a constant calm pace).
@@ -86,29 +111,51 @@ export function PriceTicker() {
     { scope: root },
   );
 
-  // Poll for prices only while the strip is visible.
+  // Only while the strip is visible: poll CoinGecko (now, then every 30 s) and stream from Binance.
   useEffect(() => {
     const el = root.current;
     if (!el) return;
     let timer: number | undefined;
-    let alive = true;
+    let unsubscribe: (() => void) | undefined;
+    let controller: AbortController | undefined;
     const load = async (): Promise<void> => {
+      controller?.abort();
+      controller = new AbortController();
       try {
-        const next = await fetchPrices();
-        if (alive) setQuotes(next);
+        const next = await fetchPrices(controller.signal);
+        setQuotes((current) =>
+          // Keep any streamed price that is newer than the polled one.
+          next.map((q) => {
+            const mine = current.find((c) => c.symbol === q.symbol);
+            return mine && mine.updatedAt > q.updatedAt ? mine : q;
+          }),
+        );
       } catch {
-        /* keep the last prices on a failed refresh */
+        /* rate-limited or offline: keep the last good prices */
       }
+      setNow(Date.now());
+    };
+    const stop = (): void => {
+      window.clearInterval(timer);
+      timer = undefined;
+      unsubscribe?.();
+      unsubscribe = undefined;
+      controller?.abort();
     };
     const io = new IntersectionObserver(([entry]) => {
-      window.clearInterval(timer);
-      if (entry?.isIntersecting) timer = window.setInterval(() => void load(), priceTicker.refreshMs);
+      stop();
+      if (!entry?.isIntersecting) return;
+      void load();
+      timer = window.setInterval(() => void load(), priceTicker.refreshMs);
+      unsubscribe = subscribeLivePrices((ticks) => {
+        setQuotes((current) => applyTicks(current, ticks));
+        setNow(Date.now());
+      });
     });
     io.observe(el);
     return () => {
-      alive = false;
       io.disconnect();
-      window.clearInterval(timer);
+      stop();
     };
   }, []);
 
@@ -155,13 +202,13 @@ export function PriceTicker() {
       className="relative z-10 overflow-hidden border-b border-ink/10 bg-white text-ink"
     >
       <h2 id="prices-heading" className="sr-only">
-        {priceTicker.label} ({priceTicker.sampleNote.toLowerCase()})
+        {priceTicker.label} ({label.toLowerCase()})
       </h2>
 
       {mode === 'reduced' ? (
         // Reduced motion: a still row you can scroll yourself (keyboard too).
         <div className="flex items-center">
-          <p className="label shrink-0 border-r border-ink/10 px-5 py-4">{priceTicker.sampleNote}</p>
+          <p className="label shrink-0 border-r border-ink/10 px-5 py-4">{label}</p>
           <ul tabIndex={0} aria-label={priceTicker.label} className="flex overflow-x-auto py-3">
             {quotes.map((q) => (
               <li key={q.symbol}>
@@ -184,7 +231,7 @@ export function PriceTicker() {
               aria-hidden="true"
               className="label relative z-10 flex shrink-0 items-center self-stretch border-r border-ink/10 bg-white px-4 md:pl-8"
             >
-              {priceTicker.sampleNote}
+              {label}
             </p>
             <div className="min-w-0 flex-1 overflow-hidden">
               <div ref={trackRef} aria-hidden="true" className="flex w-max will-change-transform">

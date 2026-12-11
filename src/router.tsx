@@ -1,5 +1,5 @@
-import { useEffect } from "react";
-import { createBrowserRouter, Outlet, useLocation } from "react-router-dom";
+﻿import { createBrowserRouter } from "react-router-dom";
+import { ScrollToTopLayout } from "./components/ScrollToTopLayout";
 import Landing from ".";
 import { AuthLayout } from "./components/auth/AuthLayout";
 import { ProtectedRoute } from "./components/ProtectedRoute";
@@ -10,18 +10,10 @@ import Dashboard from "./page/Dashboard";
 import ComingSoon from "./page/ComingSoon";
 import AboutUs from "./page/about";
 import HelpPage from "./page/HelpPage";
+import Exchange from "./page/Swap";
+import MarketsPage from "./page/MarketsPage";
+import CoinDetailPage from "./page/CoinDetailPage";
 
-
-function ScrollToTopLayout() {
-  const { pathname } = useLocation();
-
-  useEffect(() => {
-    // Instantly scroll to the top on route change
-    window.scrollTo(0, 0);
-  }, [pathname]);
-
-  return <Outlet />;
-}
 
 export const router = createBrowserRouter([
   {
@@ -53,6 +45,12 @@ export const router = createBrowserRouter([
         ),
       },
       { path: "/help", element: <HelpPage /> },
+      { path: "/swap", element: <Exchange></Exchange> },
+      { path: "/markets", element: <MarketsPage /> },
+      // Menu links under /markets that aren't built yet: listed so they aren't read as coin ids.
+      { path: "/markets/top-assets", element: <ComingSoon /> },
+      { path: "/markets/trends", element: <ComingSoon /> },
+      { path: "/markets/:coinId", element: <CoinDetailPage /> },
       // TODO routes from data/navigation.ts land here until they're built.
       { path: "*", element: <ComingSoon /> },
     ],

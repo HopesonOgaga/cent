@@ -75,8 +75,8 @@ export const megaMenus: MegaMenu[] = [
         heading: "Market overview",
         links: [
           { label: "Market overview", to: "/markets" },
-          { label: "Spot markets", to: "/markets/spot" },
-          { label: "Exchange prices", to: "/markets/exchanges" },
+          { label: "Spot markets", to: "/swap"  },
+          { label: "Exchange prices", to: "/swap"  },
         ],
       },
       {
@@ -107,7 +107,7 @@ export const megaMenus: MegaMenu[] = [
         links: [
           { label: "Arbitrage scanner", to: "/arbitrage" },
           { label: "Live opportunities", to: "/arbitrage/opportunities" },
-          { label: "Exchange comparison", to: "/arbitrage/exchanges" },
+          { label: "Exchange comparison", to: "/swap" },
         ],
       },
       {
@@ -129,36 +129,36 @@ export const megaMenus: MegaMenu[] = [
     },
   },
 
-  {
-    id: "platform",
-    label: "Platform",
-    headline: "Everything you need to navigate crypto markets.",
-    columns: [
-      {
-        heading: "Our technology",
-        links: [
-          { label: "How it works", to: "/how-it-works" },
-          { label: "Platform features", to: "/features" },
-          { label: "Supported exchanges", to: "/exchanges" },
-        ],
-      },
-      {
-        heading: "Security",
-        links: [
-          { label: "Security overview", to: "/security" },
-          { label: "Risk management", to: "/risk-management" },
-        ],
-      },
-    ],
-    feature: {
-      eyebrow: "Built for traders",
-      title: "A smarter way to navigate fragmented markets.",
-      excerpt:
-        "Bring market data, exchange comparisons and trading insights together in one unified platform.",
-      image: FEATURE_IMAGE,
-      to: "/features",
-    },
-  },
+  // {
+  //   id: "platform",
+  //   label: "Platform",
+  //   headline: "Everything you need to navigate crypto markets.",
+  //   columns: [
+  //     {
+  //       heading: "Our technology",
+  //       links: [
+  //         { label: "How it works", to: "/how-it-works" },
+  //         { label: "Platform features", to: "/features" },
+  //         { label: "Supported exchanges", to: "/exchanges" },
+  //       ],
+  //     },
+  //     {
+  //       heading: "Security",
+  //       links: [
+  //         { label: "Security overview", to: "/security" },
+  //         { label: "Risk management", to: "/risk-management" },
+  //       ],
+  //     },
+  //   ],
+  //   feature: {
+  //     eyebrow: "Built for traders",
+  //     title: "A smarter way to navigate fragmented markets.",
+  //     excerpt:
+  //       "Bring market data, exchange comparisons and trading insights together in one unified platform.",
+  //     image: FEATURE_IMAGE,
+  //     to: "/features",
+  //   },
+  // },
 
   {
     id: "company",

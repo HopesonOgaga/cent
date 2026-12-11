@@ -18,6 +18,8 @@
   --color-accent: #1f150c; /* deep brown: auth buttons and focus rings */
   --color-success: #2e6b3a; /* password checklist ticks: 6.3:1 on white */
   --color-danger: #9b2f24; /* form errors: 7:1 on white */
+  --color-up: #2f7a4f; /* price rises: 5.2:1 on white, 4.6:1 on milk; always paired with ▲ and + */
+  --color-down: #b5413a; /* price falls: 5.5:1 on white, 4.9:1 on milk; always paired with ▼ and − */
 
   --font-*: initial;
   --font-sans: "Atkinson Hyperlegible", ui-sans-serif, system-ui, sans-serif;
@@ -32,10 +34,15 @@
     color: #0e0e0c;
     -webkit-font-smoothing: antialiased;
     text-rendering: optimizeLegibility;
+    /* Phones in landscape must not enlarge text on their own. */
+    -webkit-text-size-adjust: 100%;
+    text-size-adjust: 100%;
   }
 
   body {
     @apply font-sans text-xl leading-[1.6];
+    /* Nothing may push the page sideways on small screens. `clip` (not `hidden`) keeps position: sticky working. */
+    overflow-x: clip;
   }
 
   /* Visible accent focus ring on every interactive element. */
@@ -57,6 +64,14 @@
 }
 
 @layer components {
+  /* Loading placeholder: a soft shimmer (static with reduced motion). */
+  .skeleton {
+    background: linear-gradient(90deg, #f5f0e6 0%, #ece6da 50%, #f5f0e6 100%);
+    background-size: 200% 100%;
+    animation: skeleton-shimmer 1.6s ease-in-out infinite;
+    border-radius: 0.5rem;
+  }
+
   /* Small uppercase mono labels only, never sentences. */
   .label {
     @apply font-mono text-[0.8125rem] font-medium uppercase leading-snug tracking-[0.16em];
@@ -124,5 +139,20 @@
   *::before,
   *::after {
     scroll-behavior: auto !important;
+  }
+}
+
+@keyframes skeleton-shimmer {
+  from {
+    background-position: 100% 0;
+  }
+  to {
+    background-position: -100% 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .skeleton {
+    animation: none;
   }
 }
