@@ -98,7 +98,9 @@ export function HighlightCards({ currency }: { currency: Currency }) {
   return (
     <div
       ref={root}
-      className="-mx-5 flex snap-x snap-mandatory gap-4 overflow-x-auto px-5 pb-2 md:mx-0 md:grid md:grid-cols-3 md:overflow-visible md:px-0 md:pb-0"
+      // relative: the sr-only spans in the off-screen cards are absolutely positioned; without a
+      // positioned scroller they escape its clipping and widen the whole page on mobile.
+      className="relative -mx-5 flex snap-x snap-mandatory gap-4 overflow-x-auto px-5 pb-2 md:mx-0 md:grid md:grid-cols-3 md:overflow-visible md:px-0 md:pb-0"
     >
       <HighlightCard
         title="Trending"

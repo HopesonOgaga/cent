@@ -80,7 +80,8 @@ export default function MarketsPage() {
     <>
       <Header />
       <main ref={root} id="main-content" tabIndex={-1} className="bg-white outline-none">
-        <div className="mx-auto grid max-w-[90rem] gap-12 px-5 pb-24 pt-32 md:gap-16 md:px-10 md:pt-40">
+        {/* grid-cols-1 is minmax(0,1fr): without it the wide chip row stretches the column past the screen on mobile. */}
+        <div className="mx-auto grid max-w-[90rem] grid-cols-1 gap-12 px-5 pb-24 pt-32 md:gap-16 md:px-10 md:pt-40">
           <MarketHeader
             stats={global.data}
             currency={currency}

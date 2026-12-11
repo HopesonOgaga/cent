@@ -139,7 +139,7 @@ export function MarketTable({
           </button>
         </div>
       ) : isDesktop ? (
-        <div className="overflow-x-auto rounded-3xl border border-line bg-white xl:overflow-visible">
+        <div className="relative overflow-x-auto rounded-3xl border border-line bg-white xl:overflow-visible">
           <table aria-live="off" className="w-full min-w-[1100px] border-collapse">
             <caption className="sr-only">
               Cryptocurrency prices in {currency.toUpperCase()}, sorted by {sort.key === 'rank' ? 'market cap rank' : sort.key}{' '}
@@ -213,7 +213,7 @@ export function MarketTable({
       ) : sorted.length === 0 ? (
         <p className="rounded-3xl border border-line p-8 text-center text-lg text-subtle">{emptyMessage}</p>
       ) : (
-        <ul aria-label={`Cryptocurrency prices in ${currency.toUpperCase()}`} className="grid gap-3">
+        <ul aria-label={`Cryptocurrency prices in ${currency.toUpperCase()}`} className="grid grid-cols-1 gap-3">
           {sorted.map((coin) => (
             <CoinCardMobile
               key={coin.id}
