@@ -1,7 +1,11 @@
-import { useId, type InputHTMLAttributes, type ReactNode, type Ref, type JSX } from 'react';
-import { AlertCircle, Info } from 'lucide-react';
-import type { OAuthProvider } from '../../services/auth';
-import { SubmitButton } from './SubmitButton';
+import { useEffect, useId, useState, type InputHTMLAttributes, type ReactNode, type Ref } from 'react';
+import { Link } from 'react-router-dom';
+import { AlertCircle, Info, LifeBuoy } from 'lucide-react';
+import type { AuthError } from '../../services/auth';
+
+/** Underlined text link/button, 48px tall touch target. */
+export const TEXT_LINK =
+  'inline-flex min-h-12 items-center gap-2 text-lg font-bold underline decoration-line decoration-2 underline-offset-4 hover:decoration-charcoal';
 
 interface CheckboxProps extends Omit<InputHTMLAttributes<HTMLInputElement>, 'type'> {
   children: ReactNode;
@@ -54,58 +58,81 @@ export function FormAlert({ message, tone = 'error' }: { message?: string; tone?
   );
 }
 
-export function OrDivider() {
+/** Serif page title plus a plain subtitle. Focusable so step changes can announce it. */
+export function FormHeading({ title, children }: { title: string; children?: ReactNode }) {
   return (
-    <div data-auth-field className="my-8 flex items-center gap-4 text-lg text-subtle" role="separator" aria-label="or">
-      <span aria-hidden="true" className="h-px flex-1 bg-line" />
-      <span aria-hidden="true">or</span>
-      <span aria-hidden="true" className="h-px flex-1 bg-line" />
+    <div data-auth-field className="mb-8">
+      <h1
+        data-step-heading
+        tabIndex={-1}
+        className="font-serif text-[clamp(2.25rem,4vw,3rem)] font-semibold leading-[1.05] outline-none"
+      >
+        {title}
+      </h1>
+      {children && <p className="mt-3 text-xl text-subtle">{children}</p>}
     </div>
   );
 }
 
-const GoogleMark = () => (
-  <svg viewBox="0 0 24 24" aria-hidden="true" className="h-5 w-5" fill="currentColor">
-    <path d="M21.6 12.2c0-.7-.1-1.4-.2-2H12v3.8h5.4a4.6 4.6 0 0 1-2 3v2.5h3.2c1.9-1.7 3-4.3 3-7.3ZM12 22c2.7 0 5-.9 6.6-2.4l-3.2-2.5c-.9.6-2 1-3.4 1-2.6 0-4.8-1.8-5.6-4.1H3.1v2.6A10 10 0 0 0 12 22Zm-5.6-8a6 6 0 0 1 0-3.9V7.5H3.1a10 10 0 0 0 0 9l3.3-2.5ZM12 6c1.5 0 2.8.5 3.8 1.5l2.9-2.9A10 10 0 0 0 3.1 7.5l3.3 2.6C7.2 7.8 9.4 6 12 6Z" />
-  </svg>
-);
-
-const AppleMark = () => (
-  <svg viewBox="0 0 24 24" aria-hidden="true" className="h-5 w-5" fill="currentColor">
-    <path d="M16.4 12.6c0-2.4 2-3.6 2.1-3.7a4.5 4.5 0 0 0-3.5-1.9c-1.5-.2-2.9.9-3.7.9-.8 0-1.9-.9-3.2-.8a4.7 4.7 0 0 0-4 2.4c-1.7 3-.4 7.4 1.2 9.8.8 1.2 1.8 2.5 3 2.4 1.2 0 1.7-.8 3.1-.8 1.5 0 1.9.8 3.2.8 1.3 0 2.2-1.2 3-2.4a10 10 0 0 0 1.3-2.8 4.3 4.3 0 0 1-2.5-3.9ZM14 5.4a4.3 4.3 0 0 0 1-3.2 4.4 4.4 0 0 0-2.9 1.5 4.1 4.1 0 0 0-1 3.1c1.1.1 2.2-.6 2.9-1.4Z" />
-  </svg>
-);
-
-const PROVIDERS: Array<{ id: OAuthProvider; label: string; Mark: () => JSX.Element }> = [
-  { id: 'google', label: 'Continue with Google', Mark: GoogleMark },
-  { id: 'apple', label: 'Continue with Apple', Mark: AppleMark },
-];
-
-/** "Continue with Google / Apple" (UI only until the backend is connected). */
-export function OAuthButtons({
-  onSelect,
-  loading,
-}: {
-  onSelect: (provider: OAuthProvider) => void;
-  loading: OAuthProvider | null;
-}) {
+/** "Need help?" link to /help, under every form. */
+export function NeedHelp() {
   return (
-    <div className="grid gap-3">
-      {PROVIDERS.map(({ id, label, Mark }) => (
-        <div key={id} data-auth-field>
-          <SubmitButton
-            type="button"
-            variant="secondary"
-            loading={loading === id}
-            loadingText="Connecting…"
-            disabled={loading !== null}
-            onClick={() => onSelect(id)}
-          >
-            <Mark />
-            {label}
-          </SubmitButton>
-        </div>
-      ))}
+    <p data-auth-field className="mt-6 text-center">
+      <Link to="/help" className={`${TEXT_LINK} text-subtle`}>
+        <LifeBuoy aria-hidden="true" className="h-5 w-5" strokeWidth={1.8} />
+        Need help?
+      </Link>
+    </p>
+  );
+}
+
+const RESEND_SECONDS = 30;
+
+/**
+ * "Resend code" with a visible 30-second countdown before it can be used again.
+ * The countdown is only for resending: there is no time limit on typing.
+ */
+export function ResendCode({ onResend }: { onResend: () => Promise<{ error: AuthError | null }> }) {
+  const [seconds, setSeconds] = useState(RESEND_SECONDS);
+  const [sending, setSending] = useState(false);
+  const [status, setStatus] = useState('');
+
+  useEffect(() => {
+    if (seconds <= 0) return;
+    const timer = window.setTimeout(() => setSeconds((s) => s - 1), 1000);
+    return () => window.clearTimeout(timer);
+  }, [seconds]);
+
+  const resend = async (): Promise<void> => {
+    setSending(true);
+    setStatus('');
+    const { error } = await onResend();
+    setSending(false);
+    setStatus(error ? error.message : 'A new code is on its way.');
+    if (!error) setSeconds(RESEND_SECONDS);
+  };
+
+  const waiting = seconds > 0;
+
+  return (
+    <div data-auth-field>
+      <button
+        type="button"
+        onClick={() => void resend()}
+        disabled={waiting || sending}
+        className={`${TEXT_LINK} disabled:cursor-not-allowed disabled:text-subtle disabled:no-underline`}
+      >
+        {sending ? 'Sending…' : 'Resend code'}
+        {waiting && !sending && (
+          <span className="font-normal tabular-nums">
+            {' '}
+            (in 0:{String(seconds).padStart(2, '0')})
+          </span>
+        )}
+      </button>
+      <p aria-live="polite" className="text-lg text-subtle empty:hidden">
+        {status}
+      </p>
     </div>
   );
 }

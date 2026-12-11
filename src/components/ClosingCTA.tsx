@@ -57,27 +57,7 @@ export function ClosingCTA() {
           {closing.riskNote}
         </p>
 
-        <div
-          id="get-started"
-          data-closing-fade
-          className="mt-12 flex flex-col items-center justify-center gap-6 sm:flex-row sm:gap-10"
-        >
-          <a href={closing.primaryCta.href} className="btn-primary min-h-16 px-10 text-xl">
-            {closing.primaryCta.label}
-            <ArrowRight aria-hidden="true" className="h-6 w-6" />
-          </a>
-          <a href={brand.supportPhoneHref} className="btn-text text-xl">
-            <Phone aria-hidden="true" className="h-6 w-6" strokeWidth={1.6} />
-            <span>
-              {closing.secondaryLabel}
-              <span className="ml-2 whitespace-nowrap font-mono">{brand.supportPhoneDisplay}</span>
-            </span>
-          </a>
-        </div>
 
-        <p data-closing-fade className="mt-6 text-lg leading-[1.6]">
-          {brand.supportHours}
-        </p>
       </div>
     </section>
   );

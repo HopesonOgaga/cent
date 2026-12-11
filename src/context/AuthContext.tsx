@@ -8,7 +8,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     let active = true;
-    authService.getSession().then(({ data }) => {
+    void authService.getSession().then(({ data }) => {
       if (!active) return;
       setUser(data?.user ?? null);
       setLoading(false);
@@ -18,8 +18,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     };
   }, []);
 
-  const signIn = useCallback<AuthContextValue['signIn']>(async (email, password, options) => {
-    const result = await authService.signIn(email, password, options);
+  const verifySignInCode = useCallback<AuthContextValue['verifySignInCode']>(async (code) => {
+    const result = await authService.verifySignInCode(code);
+    if (result.data) setUser(result.data.user);
+    return result;
+  }, []);
+
+  const verifyEmailCode = useCallback<AuthContextValue['verifyEmailCode']>(async (email, code) => {
+    const result = await authService.verifyEmailCode(email, code);
     if (result.data) setUser(result.data.user);
     return result;
   }, []);
@@ -34,13 +40,16 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     () => ({
       user,
       loading,
-      signIn,
+      signIn: (email, password) => authService.signIn(email, password),
+      verifySignInCode,
       signUp: (input) => authService.signUp(input),
-      signInWithOAuth: (provider) => authService.signInWithOAuth(provider),
-      resetPassword: (email) => authService.resetPassword(email),
+      verifyEmailCode,
+      resendCode: (email, purpose) => authService.resendCode(email, purpose),
+      requestPasswordReset: (email) => authService.requestPasswordReset(email),
+      resetPassword: (code, newPassword) => authService.resetPassword(code, newPassword),
       signOut,
     }),
-    [user, loading, signIn, signOut],
+    [user, loading, verifySignInCode, verifyEmailCode, signOut],
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

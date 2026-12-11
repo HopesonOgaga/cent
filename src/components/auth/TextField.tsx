@@ -20,7 +20,18 @@ export interface TextFieldProps extends Omit<InputHTMLAttributes<HTMLInputElemen
  * 18px or larger. On a new error the field shakes once and the message
  * fades in. Input is never cleared on error.
  */
-export function TextField({ label, error, hint, trailing, raised = false, id, className = '', ref, ...inputProps }: TextFieldProps) {
+export function TextField({
+  label,
+  error,
+  hint,
+  trailing,
+  raised = false,
+  id,
+  className = '',
+  ref,
+  'aria-describedby': extraDescribedBy,
+  ...inputProps
+}: TextFieldProps) {
   const autoId = useId();
   const inputId = id ?? autoId;
   const hintId = `${inputId}-hint`;
@@ -43,7 +54,8 @@ export function TextField({ label, error, hint, trailing, raised = false, id, cl
     { scope: wrapRef, dependencies: [error] },
   );
 
-  const describedBy = [hint ? hintId : null, error ? errorId : null].filter(Boolean).join(' ') || undefined;
+  const describedBy =
+    [hint ? hintId : null, error ? errorId : null, extraDescribedBy ?? null].filter(Boolean).join(' ') || undefined;
 
   return (
     <div ref={wrapRef} data-auth-field className={className}>

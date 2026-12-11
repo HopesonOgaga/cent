@@ -13,7 +13,9 @@ export type AuthError = { message: string };
 /** Same shape Supabase returns: data or error, never both. */
 export type AuthResponse<T> = { data: T | null; error: AuthError | null };
 
-export type OAuthProvider = 'google' | 'apple';
+/** Where the sign-in code comes from: an authenticator app, or an email. */
+export type CodeFactor = 'totp' | 'email';
+export type CodePurpose = 'signin' | 'signup' | 'reset';
 
 export interface User {
   id: string;
@@ -31,33 +33,38 @@ export interface Session {
 export interface SignUpInput {
   fullName: string;
   email: string;
-  phone?: string;
   password: string;
 }
 
-export interface SignInOptions {
-  /** Keep the session after the browser closes. */
-  remember?: boolean;
-}
-
 export interface AuthService {
-  signIn(email: string, password: string, options?: SignInOptions): Promise<AuthResponse<Session>>;
-  signUp(input: SignUpInput): Promise<AuthResponse<{ user: User; needsEmailConfirmation: boolean }>>;
-  signInWithOAuth(provider: OAuthProvider): Promise<AuthResponse<{ url: string }>>;
-  resetPassword(email: string): Promise<AuthResponse<{ sent: true }>>;
+  /** Step 1 of sign-in. A code is always required before a session exists. */
+  signIn(email: string, password: string): Promise<AuthResponse<{ requiresCode: true; factor: CodeFactor }>>;
+  /** Step 2 of sign-in. */
+  verifySignInCode(code: string): Promise<AuthResponse<Session>>;
+  /** Creates the account and sends a 6-digit code to the email. */
+  signUp(input: SignUpInput): Promise<AuthResponse<{ email: string }>>;
+  /** Confirms the email; the user is signed in afterwards. */
+  verifyEmailCode(email: string, code: string): Promise<AuthResponse<Session>>;
+  resendCode(email: string, purpose: CodePurpose): Promise<AuthResponse<{ sent: true }>>;
+  /** Sends a 6-digit reset code. */
+  requestPasswordReset(email: string): Promise<AuthResponse<{ sent: true }>>;
+  resetPassword(code: string, newPassword: string): Promise<AuthResponse<{ reset: true }>>;
   signOut(): Promise<AuthResponse<null>>;
   getSession(): Promise<AuthResponse<Session>>;
 }
 
 /* ------------------------------------------------------------------ */
 /* Mock (no backend). 1 second delay so loading states are visible.   */
-/* Demo errors:                                                        */
-/*   sign up with taken@example.com  -> "already registered"           */
-/*   log in with wrong@example.com   -> "email and password don't match" */
+/*   Every code: 123456                                                */
+/*   Sign up with taken@example.com -> "email already registered"      */
 /* ------------------------------------------------------------------ */
 
+/** Which sign-in factor the mock pretends the account uses. Change to 'totp' to see the authenticator wording. */
+const MOCK_SIGNIN_FACTOR: CodeFactor = 'email';
+const MOCK_CODE = '123456';
 const SESSION_KEY = 'steadfast.session';
 const DAY = 24 * 60 * 60 * 1000;
+const WRONG_CODE = "That code didn't match. Please try again.";
 
 function wait(ms = 1000): Promise<void> {
   return new Promise((resolve) => setTimeout(resolve, ms));
@@ -69,6 +76,10 @@ function ok<T>(data: T): AuthResponse<T> {
 
 function fail<T>(message: string): AuthResponse<T> {
   return { data: null, error: { message } };
+}
+
+function normalise(email: string): string {
+  return email.trim().toLowerCase();
 }
 
 function nameFromEmail(email: string): string {
@@ -84,71 +95,87 @@ function isSession(value: unknown): value is Session {
 }
 
 function readStoredSession(): Session | null {
-  for (const store of [localStorage, sessionStorage]) {
-    const raw = store.getItem(SESSION_KEY);
-    if (!raw) continue;
-    try {
-      const parsed: unknown = JSON.parse(raw);
-      if (isSession(parsed) && parsed.expiresAt > Date.now()) return parsed;
-    } catch {
-      /* ignore broken JSON */
-    }
-    store.removeItem(SESSION_KEY);
+  const raw = localStorage.getItem(SESSION_KEY);
+  if (!raw) return null;
+  try {
+    const parsed: unknown = JSON.parse(raw);
+    if (isSession(parsed) && parsed.expiresAt > Date.now()) return parsed;
+  } catch {
+    /* ignore broken JSON */
   }
+  localStorage.removeItem(SESSION_KEY);
   return null;
 }
 
-function storeSession(session: Session, remember: boolean): void {
-  (remember ? localStorage : sessionStorage).setItem(SESSION_KEY, JSON.stringify(session));
+function startSession(user: User): Session {
+  const session: Session = { user, expiresAt: Date.now() + DAY };
+  localStorage.setItem(SESSION_KEY, JSON.stringify(session));
+  return session;
 }
 
-function clearSession(): void {
-  localStorage.removeItem(SESSION_KEY);
-  sessionStorage.removeItem(SESSION_KEY);
-}
+/** In-memory state between the two steps of each flow. */
+const pending: { signInEmail: string | null; resetEmail: string | null; names: Map<string, string> } = {
+  signInEmail: null,
+  resetEmail: null,
+  names: new Map(),
+};
 
 export const mockAuthService: AuthService = {
-  async signIn(email, _password, options = {}) {
+  async signIn(email) {
     await wait();
-    const normalised = email.trim().toLowerCase();
-    if (normalised === 'wrong@example.com') {
-      return fail("That email and password don't match. Please check them and try again.");
-    }
-    const session: Session = {
-      user: { id: `mock-${normalised}`, email: normalised, fullName: nameFromEmail(normalised) },
-      expiresAt: Date.now() + (options.remember ? 30 * DAY : DAY),
-    };
-    storeSession(session, Boolean(options.remember));
-    return ok(session);
+    pending.signInEmail = normalise(email);
+    return ok({ requiresCode: true as const, factor: MOCK_SIGNIN_FACTOR });
   },
 
-  async signUp({ fullName, email, phone }) {
+  async verifySignInCode(code) {
     await wait();
-    const normalised = email.trim().toLowerCase();
-    if (normalised === 'taken@example.com') {
+    const email = pending.signInEmail;
+    if (!email) return fail('Your sign-in has timed out. Please enter your email and password again.');
+    if (code !== MOCK_CODE) return fail(WRONG_CODE);
+    pending.signInEmail = null;
+    return ok(startSession({ id: `mock-${email}`, email, fullName: pending.names.get(email) ?? nameFromEmail(email) }));
+  },
+
+  async signUp({ fullName, email }) {
+    await wait();
+    const address = normalise(email);
+    if (address === 'taken@example.com') {
       return fail('This email is already registered. Try logging in, or reset your password.');
     }
-    return ok({
-      user: { id: `mock-${normalised}`, email: normalised, fullName: fullName.trim(), phone: phone || undefined },
-      needsEmailConfirmation: true,
-    });
+    pending.names.set(address, fullName.trim());
+    return ok({ email: address });
   },
 
-  async signInWithOAuth(provider) {
-    await wait(600);
-    const name = provider === 'google' ? 'Google' : 'Apple';
-    return fail(`Signing in with ${name} isn't available yet. Please use your email for now.`);
-  },
-
-  async resetPassword() {
+  async verifyEmailCode(email, code) {
     await wait();
+    if (code !== MOCK_CODE) return fail(WRONG_CODE);
+    const address = normalise(email);
+    return ok(startSession({ id: `mock-${address}`, email: address, fullName: pending.names.get(address) ?? nameFromEmail(address) }));
+  },
+
+  async resendCode() {
+    await wait(600);
+    return ok({ sent: true as const });
+  },
+
+  async requestPasswordReset(email) {
+    await wait();
+    pending.resetEmail = normalise(email);
     // Always "sent", so nobody can use this form to find out who has an account.
     return ok({ sent: true as const });
   },
 
+  async resetPassword(code) {
+    await wait();
+    if (!pending.resetEmail) return fail('Your reset has timed out. Please start again.');
+    if (code !== MOCK_CODE) return fail(WRONG_CODE);
+    pending.resetEmail = null;
+    return ok({ reset: true as const });
+  },
+
   async signOut() {
     await wait(300);
-    clearSession();
+    localStorage.removeItem(SESSION_KEY);
     return ok(null);
   },
 
@@ -179,40 +206,101 @@ function toSession(s: SupabaseSession): Session {
   };
 }
 
+// Between the two steps of each flow.
+let signInFlow: { email: string; factor: CodeFactor; factorId?: string; challengeId?: string } | null = null;
+let resetEmail: string | null = null;
+
 export const supabaseAuthService: AuthService = {
   async signIn(email, password) {
-    const { data, error } = await supabase.auth.signInWithPassword({ email, password });
-    return error || !data.session ? fail(error?.message ?? 'Could not log in.') : ok(toSession(data.session));
+    const { error } = await supabase.auth.signInWithPassword({ email, password });
+    if (error) return fail("That email and password don't match. Please check them and try again.");
+
+    // Account has an authenticator app (TOTP): challenge it.
+    const { data: factors } = await supabase.auth.mfa.listFactors();
+    const totp = factors?.totp[0];
+    if (totp) {
+      const { data: challenge, error: challengeError } = await supabase.auth.mfa.challenge({ factorId: totp.id });
+      if (challengeError) return fail(challengeError.message);
+      signInFlow = { email, factor: 'totp', factorId: totp.id, challengeId: challenge.id };
+      return ok({ requiresCode: true as const, factor: 'totp' as const });
+    }
+
+    // Otherwise: sign out the password session and require an emailed code.
+    await supabase.auth.signOut();
+    const { error: otpError } = await supabase.auth.signInWithOtp({ email, options: { shouldCreateUser: false } });
+    if (otpError) return fail(otpError.message);
+    signInFlow = { email, factor: 'email' };
+    return ok({ requiresCode: true as const, factor: 'email' as const });
   },
-  async signUp({ fullName, email, phone, password }) {
-    const { data, error } = await supabase.auth.signUp({
-      email,
-      password,
-      options: { data: { full_name: fullName, phone }, emailRedirectTo: `${window.location.origin}/login` },
-    });
+
+  async verifySignInCode(code) {
+    if (!signInFlow) return fail('Your sign-in has timed out. Please enter your email and password again.');
+    if (signInFlow.factor === 'totp' && signInFlow.factorId && signInFlow.challengeId) {
+      const { error } = await supabase.auth.mfa.verify({
+        factorId: signInFlow.factorId,
+        challengeId: signInFlow.challengeId,
+        code,
+      });
+      if (error) return fail("That code didn't match. Please try again.");
+      const { data } = await supabase.auth.getSession();
+      signInFlow = null;
+      return data.session ? ok(toSession(data.session)) : fail('Could not sign you in.');
+    }
+    const { data, error } = await supabase.auth.verifyOtp({ email: signInFlow.email, token: code, type: 'email' });
+    if (error || !data.session) return fail("That code didn't match. Please try again.");
+    signInFlow = null;
+    return ok(toSession(data.session));
+  },
+
+  async signUp({ fullName, email, password }) {
+    // With "Confirm email" on and the email template using {{ .Token }}, Supabase sends a 6-digit code.
+    const { data, error } = await supabase.auth.signUp({ email, password, options: { data: { full_name: fullName } } });
     if (error || !data.user) return fail(error?.message ?? 'Could not create your account.');
-    return ok({
-      user: { id: data.user.id, email: data.user.email ?? email, fullName, phone },
-      needsEmailConfirmation: !data.session,
-    });
+    return ok({ email });
   },
-  async signInWithOAuth(provider) {
-    const { data, error } = await supabase.auth.signInWithOAuth({
-      provider,
-      options: { redirectTo: `${window.location.origin}/dashboard` },
-    });
-    return error ? fail(error.message) : ok({ url: data.url ?? '' });
+
+  async verifyEmailCode(email, code) {
+    const { data, error } = await supabase.auth.verifyOtp({ email, token: code, type: 'signup' });
+    return error || !data.session ? fail("That code didn't match. Please try again.") : ok(toSession(data.session));
   },
-  async resetPassword(email) {
-    const { error } = await supabase.auth.resetPasswordForEmail(email, {
-      redirectTo: `${window.location.origin}/reset-password`, // TODO: build /reset-password
-    });
+
+  async resendCode(email, purpose) {
+    if (purpose === 'signup') {
+      const { error } = await supabase.auth.resend({ type: 'signup', email });
+      return error ? fail(error.message) : ok({ sent: true as const });
+    }
+    if (purpose === 'reset') {
+      const { error } = await supabase.auth.resetPasswordForEmail(email);
+      return error ? fail(error.message) : ok({ sent: true as const });
+    }
+    const { error } = await supabase.auth.signInWithOtp({ email, options: { shouldCreateUser: false } });
     return error ? fail(error.message) : ok({ sent: true as const });
   },
+
+  async requestPasswordReset(email) {
+    // The "Reset password" email template must use {{ .Token }} to send a code instead of a link.
+    const { error } = await supabase.auth.resetPasswordForEmail(email);
+    if (error) return fail(error.message);
+    resetEmail = email;
+    return ok({ sent: true as const });
+  },
+
+  async resetPassword(code, newPassword) {
+    if (!resetEmail) return fail('Your reset has timed out. Please start again.');
+    const { error: verifyError } = await supabase.auth.verifyOtp({ email: resetEmail, token: code, type: 'recovery' });
+    if (verifyError) return fail("That code didn't match. Please try again.");
+    const { error } = await supabase.auth.updateUser({ password: newPassword });
+    if (error) return fail(error.message);
+    await supabase.auth.signOut();
+    resetEmail = null;
+    return ok({ reset: true as const });
+  },
+
   async signOut() {
     const { error } = await supabase.auth.signOut();
     return error ? fail(error.message) : ok(null);
   },
+
   async getSession() {
     const { data, error } = await supabase.auth.getSession();
     return error || !data.session ? fail(error?.message ?? 'No active session.') : ok(toSession(data.session));
